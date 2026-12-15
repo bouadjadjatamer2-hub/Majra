@@ -155,10 +155,17 @@ export function createStage(container, factory, options = {}) {
     camera.position.z = base * (width < height ? Math.min(fit, 1.9) : 1);
     camera.updateProjectionMatrix();
     if (api && api.resize) api.resize(size);
-    renderer.render(scene, camera);
+    if (paint) paint();
   };
 
+  let paint = null;
+
   api = factory({ scene, camera, renderer, size, reduced });
+
+  // A scene may own its own final pass (bloom, grain, grade). Without one we
+  // draw straight to the canvas exactly as before.
+  paint =
+    api && api.compose ? () => api.compose(renderer, scene, camera) : () => renderer.render(scene, camera);
 
   const frame = (now) => {
     if (!running) return;
@@ -183,7 +190,7 @@ export function createStage(container, factory, options = {}) {
     pointer.x += (pointer.tx - pointer.x) * 0.05;
     pointer.y += (pointer.ty - pointer.y) * 0.05;
     if (api && api.update) api.update(elapsed, dt, pointer, scroll);
-    renderer.render(scene, camera);
+    paint();
     raf = requestAnimationFrame(frame);
   };
 
@@ -214,7 +221,7 @@ export function createStage(container, factory, options = {}) {
   readScroll();
   resize();
   if (api && api.update) api.update(0, 0, pointer, scroll);
-  renderer.render(scene, camera);
+  paint();
 
   // Keep the drawing buffer correct at every width, even in reduced-motion mode.
   const ro = new ResizeObserver(resize);
