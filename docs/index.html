@@ -27,7 +27,10 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Asraab — apps that fly together" />
     <meta name="twitter:title" content="Asraab — apps that fly together" />
-    <meta name="twitter:description" content="Majra moves one download across every connection. DroidCrate puts a full Android workbench in one window. Free, open source, local-first." />
+    <meta
+      name="twitter:description"
+      content="Majra moves one download across every connection. DroidCrate puts a full Android workbench in one window. Free, open source, local-first."
+    />
     <meta name="twitter:image" content="https://bouadjadjatamer2-hub.github.io/Majra/assets/img/og-home.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
@@ -38,6 +41,7 @@
     <link rel="preload" href="assets/fonts/Manrope-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="assets/css/site.css?v=24" />
     <link rel="stylesheet" href="assets/css/home.css?v=18" />
+    <link rel="stylesheet" href="assets/css/home-react.css?v=6" />
     <script>
       try {
         if (localStorage.getItem("asraab:lang") === "ar") {
@@ -45,11 +49,11 @@
           document.documentElement.dir = "rtl";
         }
       } catch (e) {}
-        document.documentElement.classList.add("has-js");
+      document.documentElement.classList.add("has-js");
       window.setTimeout(function () {
         var d = document.documentElement;
         if (!d.classList.contains("reveal-ready")) d.classList.add("reveal-fallback");
-      }, 2200);
+      }, 2600);
     </script>
     <script type="application/ld+json">
 {
@@ -76,320 +80,22 @@
   }
 }
     </script>
-    <noscript><style>.hero-line__in{transform:none}</style></noscript>
   </head>
   <body class="home">
-    <div class="home-grain" aria-hidden="true"></div>
-    <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to content</a>
-
-    <header class="site-header" id="top">
-      <div class="header-inner">
-        <a class="brand" href="index.html" aria-label="Asraab apps that fly together — home" data-i18n-aria="brand.aria">
-          <img src="assets/img/asraab-mark.svg" alt="" width="38" height="38" />
-          <span class="brand-text"><strong>Asraab</strong> <span data-i18n="brand.sub">apps that fly together</span></span>
-        </a>
-        <nav class="nav" id="nav" aria-label="Primary" data-i18n-aria="nav.aria">
-          <a href="#apps" data-i18n="nav.apps">Apps</a>
-          <a href="#standards" data-i18n="nav.standards">Standards</a>
-          <a href="#how" data-i18n="nav.how">How it works</a>
-          <a href="#about" data-i18n="nav.about">About</a>
-        </nav>
-        <div class="header-actions">
-          <button class="lang-btn" id="langToggle" type="button" aria-label="Switch to Arabic">ع</button>
-          <a class="btn btn-primary btn-sm header-cta" href="#apps" data-i18n="nav.browse">Browse apps</a>
-          <button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav">
-            <span></span>
-          </button>
-        </div>
+    <div id="root"></div>
+    <noscript>
+      <div style="max-width: 44rem; margin: 0 auto; padding: 5rem 1.5rem; font-family: system-ui, sans-serif; color: #16140e; background: #efe7d9">
+        <p style="font-family: ui-monospace, monospace; letter-spacing: 0.2em; text-transform: uppercase; font-size: 0.7rem; color: #b82806">Asraab · apps that fly together</p>
+        <h1 style="font-size: clamp(2.2rem, 6vw, 4rem); line-height: 0.95; text-transform: uppercase; margin: 1rem 0">Two focused Windows tools.<br />Built in the open.</h1>
+        <p style="line-height: 1.7">This page renders its 3D hero with JavaScript. The tools, source and checksums are still one click away:</p>
+        <ul style="line-height: 2">
+          <li><a href="apps/majra/">Majra — multi-network download manager</a></li>
+          <li><a href="apps/droidcrate/">DroidCrate — careful Android workbench</a></li>
+          <li><a href="https://github.com/bouadjadjatamer2-hub/Majra">Majra on GitHub</a></li>
+          <li><a href="https://github.com/bouadjadjatamer2-hub/DroidCrate">DroidCrate on GitHub</a></li>
+        </ul>
       </div>
-    </header>
-
-    <main id="main" tabindex="-1">
-      <!-- ================= HERO ================= -->
-      <section class="hero">
-        <div class="hero-canvas" data-scene="print3d" aria-hidden="true"></div>
-        <div class="hero-inner">
-          <div class="hero-top">
-            <p class="hero-tag"><span class="dot"></span><span data-i18n="home.eyebrow">Independent software studio</span></p>
-            <p class="hero-note" data-i18n="home.aside">
-              Two Windows tools, built in the open. No accounts, no telemetry, no noise.
-            </p>
-          </div>
-
-          <div class="hero-main">
-            <h1 class="hero-title" aria-label="Apps that fly together"><span class="hero-line"><span class="hero-line__in" data-i18n="home.title1">Apps that</span></span><span class="hero-line hero-line--offset"><span class="hero-line__in" data-i18n="home.title2">fly together.</span></span></h1>
-            <p class="hero-key">
-              <span class="hero-key__dot" aria-hidden="true"></span>
-              <span data-i18n="home.spec">Free · MIT · Windows 10–11 · No account</span>
-            </p>
-          </div>
-
-          <div class="hero-foot">
-            <div class="hero-actions">
-              <a class="cta-link" href="#apps">
-                <span data-i18n="home.ctaApps">Explore the apps</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </a>
-              <a class="text-link" href="https://github.com/bouadjadjatamer2-hub/Majra" target="_blank" rel="noopener" data-i18n="home.ctaGithub">Majra on GitHub</a>
-            </div>
-            <p class="hero-lede" data-i18n="home.lede">
-              Two focused Windows tools, built in the open. Majra pulls one file across every connection you
-              have. DroidCrate turns a phone into a readable, careful workbench.
-            </p>
-            <dl class="hero-meta">
-              <div><dt data-i18n="home.metaLabel1">Latest</dt><dd>Majra 2.0.4</dd></div>
-              <div><dt data-i18n="home.metaLabel2">Build</dt><dd>Windows 10 / 11</dd></div>
-              <div><dt data-i18n="home.metaLabel3">Licence</dt><dd>MIT</dd></div>
-            </dl>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================= MANIFESTO ================= -->
-      <section class="chapter manifesto" id="manifesto">
-        <div class="chapter-inner">
-          <header class="chapter-head">
-            <span class="kicker" data-i18n="home.manifestoKicker">01 — The studio</span>
-          </header>
-          <p class="manifesto-text" data-i18n="home.manifesto">
-            Two focused Windows tools. Built in the open, honest about limits, and finished. No accounts to feed,
-            no telemetry to justify, no noise to scroll past.
-          </p>
-          <span class="manifesto-mark" aria-hidden="true">✳</span>
-        </div>
-      </section>
-
-      <!-- ================= APPS ================= -->
-      <section class="chapter apps" id="apps">
-        <div class="chapter-inner">
-          <header class="chapter-head">
-            <span class="kicker" data-i18n="apps.kicker">02 — The catalog</span>
-            <h2 class="h2" data-i18n="apps.title">Two tools. One standard.</h2>
-          </header>
-
-          <ul class="app-index">
-            <li class="app-row" style="--accent: #ffb454">
-              <a href="apps/majra/">
-                <span class="app-row__num">01</span>
-                <span class="app-row__name">Majra</span>
-                <span class="app-row__desc" data-i18n="app.majra.tagline">Every link lands here.</span>
-                <span class="app-row__meta">v2.0.4 · 2.9 MB · MIT</span>
-                <span class="app-row__arrow" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                </span>
-                <span class="app-row__shot" aria-hidden="true">
-                  <img src="assets/img/majra/workbench-active-204.png" alt="" loading="lazy" width="720" height="450" />
-                </span>
-              </a>
-            </li>
-            <li class="app-row" style="--accent: #4bd6b0">
-              <a href="apps/droidcrate/">
-                <span class="app-row__num">02</span>
-                <span class="app-row__name">DroidCrate</span>
-                <span class="app-row__desc" data-i18n="app.droidcrate.tagline">Know the phone before you touch it.</span>
-                <span class="app-row__meta">v0.2.2 · 118.0 MB · MIT</span>
-                <span class="app-row__arrow" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                </span>
-                <span class="app-row__shot" aria-hidden="true">
-                  <img src="assets/img/droidcrate/workbench-overview-en.png" alt="" loading="lazy" width="720" height="450" />
-                </span>
-              </a>
-            </li>
-          </ul>
-
-          <p class="apps-note" data-i18n="home.appsNote">
-            Both install like any Windows app. No account, no launcher, no bundle. The SHA-256 is on every app page.
-          </p>
-        </div>
-      </section>
-
-      <!-- ================= STANDARDS ================= -->
-      <section class="chapter standards" id="standards">
-        <div class="chapter-inner">
-          <header class="chapter-head">
-            <span class="kicker" data-i18n="standards.kicker">03 — The rules</span>
-            <h2 class="h2" data-i18n="standards.title">Quiet software. Loud craft.</h2>
-            <p class="section-lede" data-i18n="standards.lede">
-              No dashboards to feed, no accounts to create, no telemetry to justify. Just a small set of rules we
-              keep on every release.
-            </p>
-          </header>
-
-          <ol class="ledger">
-            <li class="ledger-row">
-              <span class="ledger-row__num">01</span>
-              <h3 class="ledger-row__title" data-i18n="standards.s1t">Open source, MIT</h3>
-              <p class="ledger-row__body" data-i18n="standards.s1b">Every line is on GitHub. Read it, build it, or send a fix. No private build with extra features.</p>
-            </li>
-            <li class="ledger-row">
-              <span class="ledger-row__num">02</span>
-              <h3 class="ledger-row__title" data-i18n="standards.s2t">Local-first</h3>
-              <p class="ledger-row__body" data-i18n="standards.s2b">Queues, history and settings stay on your PC. No account, no cloud sync, no analytics.</p>
-            </li>
-            <li class="ledger-row">
-              <span class="ledger-row__num">03</span>
-              <h3 class="ledger-row__title" data-i18n="standards.s3t">Verifiable downloads</h3>
-              <p class="ledger-row__body" data-i18n="standards.s3b">Every release publishes the installer size and SHA-256, so you can check exactly what you run.</p>
-            </li>
-            <li class="ledger-row">
-              <span class="ledger-row__num">04</span>
-              <h3 class="ledger-row__title" data-i18n="standards.s4t">Small, deliberate tools</h3>
-              <p class="ledger-row__body" data-i18n="standards.s4b">No bundled toolbars, no upsells, no second app to install. Each tool does one job, completely.</p>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <div class="band" aria-hidden="true">
-        <div class="band__track">
-          <span>Quiet software</span><i>—</i><span>Loud craft</span><i>—</i><span>Free forever</span><i>—</i>
-          <span>Quiet software</span><i>—</i><span>Loud craft</span><i>—</i><span>Free forever</span><i>—</i>
-        </div>
-      </div>
-
-      <!-- ================= HOW ================= -->
-      <section class="chapter how" id="how">
-        <div class="chapter-inner how-grid">
-          <div class="how-aside">
-            <span class="kicker" data-i18n="how.kicker">04 — From link to app</span>
-            <h2 class="h2" data-i18n="how.title">Three steps. No detours.</h2>
-            <p class="how-count" aria-hidden="true"><span class="how-count__num" id="howNum">01</span><span class="how-count__total">/ 03</span></p>
-          </div>
-          <ol class="steps">
-            <li class="step">
-              <h3 data-i18n="how.s1t">Pick a tool</h3>
-              <p data-i18n="how.s1b">Majra for downloads, DroidCrate for Android. Both install like any Windows app — no account, no launcher.</p>
-            </li>
-            <li class="step">
-              <h3 data-i18n="how.s2t">Read the page</h3>
-              <p data-i18n="how.s2b">Features, honest limits, screenshots and the exact SHA-256 are on the app page before you download.</p>
-            </li>
-            <li class="step">
-              <h3 data-i18n="how.s3t">Verify and run</h3>
-              <p data-i18n="how.s3b">Hash the installer, run it, and keep everything local. Updates are yours to start, never pushed in the background.</p>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <!-- ================= ABOUT ================= -->
-      <section class="chapter about" id="about">
-        <div class="chapter-inner split">
-          <div>
-            <span class="kicker" data-i18n="about.kicker">05 — About Asraab</span>
-            <h2 class="h2" data-i18n="about.title">Built by people who use the tools.</h2>
-            <p class="section-lede" data-i18n="about.body">
-              Asraab is a small, independent studio. We build the software we wanted: fast, legible, honest about
-              limits, and finished. Both apps are free, open source, and made for Windows 10 and 11.
-            </p>
-            <div class="btn-row" style="margin-top: 1.6rem">
-              <a class="btn btn-ghost" href="https://github.com/bouadjadjatamer2-hub/Majra" target="_blank" rel="noopener" data-i18n="about.repo">Majra repository</a>
-              <a class="btn btn-ghost" href="https://github.com/bouadjadjatamer2-hub/DroidCrate" target="_blank" rel="noopener" data-i18n="about.repo2">DroidCrate repository</a>
-            </div>
-          </div>
-          <dl class="facts">
-            <div class="fact">
-              <dt data-i18n="about.stat1t">Apps</dt>
-              <dd>2<small data-i18n="about.stat1s">both shipping</small></dd>
-            </div>
-            <div class="fact">
-              <dt data-i18n="about.stat2t">Trackers</dt>
-              <dd>0<small data-i18n="about.stat2s">no telemetry</small></dd>
-            </div>
-            <div class="fact">
-              <dt data-i18n="about.stat3t">Local data</dt>
-              <dd>100%<small data-i18n="about.stat3s">on your PC</small></dd>
-            </div>
-            <div class="fact">
-              <dt data-i18n="about.stat4t">License</dt>
-              <dd>MIT<small data-i18n="about.stat4s">open source</small></dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-
-      <!-- ================= CTA ================= -->
-      <section class="chapter cta" id="download">
-        <div class="chapter-inner">
-          <span class="kicker" data-i18n="home.ctaKicker">06 — The install</span>
-          <a class="cta-title" href="https://github.com/bouadjadjatamer2-hub/Majra/releases/download/v2.0.4/Majra_2.0.4_x64-setup.exe">
-            <span data-i18n="cta.title">Start with Majra.</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </a>
-          <div class="cta-foot">
-            <p data-i18n="cta.body">
-              The download manager that puts every connection on your PC to work on the same file. Free, open
-              source, and ready in one installer.
-            </p>
-            <div class="btn-row">
-              <a class="btn btn-primary" href="https://github.com/bouadjadjatamer2-hub/Majra/releases/download/v2.0.4/Majra_2.0.4_x64-setup.exe">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                <span data-i18n="cta.primary">Download Majra 2.0.4</span>
-              </a>
-              <a class="btn btn-ghost" href="apps/droidcrate/" data-i18n="cta.secondary">See DroidCrate</a>
-            </div>
-          </div>
-          <p class="cta-note" data-i18n="home.ctaNote">
-            SHA-256 and size on the Majra page. No account, no bundle, no background updater.
-          </p>
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="wrap">
-        <div class="footer-grid">
-          <div class="footer-brand">
-            <a class="brand" href="index.html" aria-label="Asraab apps that fly together — home">
-              <img src="assets/img/asraab-mark.svg" alt="" width="38" height="38" />
-              <span class="brand-text"><strong>Asraab</strong> <span data-i18n="brand.sub">apps that fly together</span></span>
-            </a>
-            <p data-i18n="footer.tagline">Two Windows tools, built in the open. Free to use, free to read, free to fork.</p>
-          </div>
-          <div class="footer-col">
-            <h3 data-i18n="footer.appsTitle">Apps</h3>
-            <ul>
-              <li><a href="apps/majra/">Majra</a></li>
-              <li><a href="apps/droidcrate/">DroidCrate</a></li>
-              <li><a href="extension/privacy/" data-i18n="footer.privacy">Extension privacy</a></li>
-            </ul>
-          </div>
-          <div class="footer-col">
-            <h3 data-i18n="footer.projectTitle">Project</h3>
-            <ul>
-              <li><a href="https://github.com/bouadjadjatamer2-hub/Majra" target="_blank" rel="noopener" data-i18n="footer.repoMajra">Majra on GitHub</a></li>
-              <li><a href="https://github.com/bouadjadjatamer2-hub/DroidCrate" target="_blank" rel="noopener" data-i18n="footer.repoDroid">DroidCrate on GitHub</a></li>
-              <li><a href="https://github.com/bouadjadjatamer2-hub/Majra/releases" target="_blank" rel="noopener" data-i18n="footer.releases">All releases</a></li>
-            </ul>
-          </div>
-          <div class="footer-col">
-            <h3 data-i18n="footer.stackTitle">Stack</h3>
-            <ul>
-              <li><span data-i18n="footer.stack1">Windows 10 / 11 · 64-bit</span></li>
-              <li><span data-i18n="footer.stack2">MIT license</span></li>
-              <li><span data-i18n="footer.stack3">No account required</span></li>
-            </ul>
-          </div>
-        </div>
-        <div class="footer-base">
-          <span>© <span id="year">2026</span> Asraab</span>
-          <span data-i18n="footer.note">Not affiliated with Google or Microsoft. Android is a trademark of Google LLC.</span>
-        </div>
-      </div>
-    </footer>
-
-    <script src="assets/js/i18n.js?v=6"></script>
-    <script src="assets/js/site.js?v=10"></script>
-    <script src="assets/js/lightbox.js?v=9"></script>
-    <script src="assets/js/chapters.js?v=1"></script>
-    <script src="assets/js/cursor.js?v=1"></script>
-    <script src="assets/vendor/gsap.min.js"></script>
-    <script src="assets/vendor/ScrollTrigger.min.js"></script>
-    <script src="assets/vendor/lenis.min.js"></script>
-    <script src="assets/js/motion.js?v=9"></script>
-    <script src="assets/js/text-reveal.js?v=4"></script>
-    <script src="assets/js/home.js?v=4"></script>
-    <script type="module" src="assets/js/scene-print3d.js?v=1"></script>
+    </noscript>
+    <script type="module" src="assets/home/app.js?v=4"></script>
   </body>
 </html>

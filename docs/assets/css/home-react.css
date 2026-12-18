@@ -1,0 +1,262 @@
+/* ==========================================================================
+   Asraab home — React + R3F layer. Loaded after home.css.
+   Keeps the Print tokens from home.css and only adds what the React page
+   needs: the flock hero stage, entrance/reveal timing and the two small
+   3D stages (manifesto mark, install ring).
+   ========================================================================== */
+
+/* ---------- Scroll progress in paper + vermilion ---------- */
+body.home .scroll-progress {
+  background: rgba(22, 20, 14, 0.08);
+}
+body.home .scroll-progress span {
+  background: var(--pop);
+  box-shadow: none;
+}
+
+/* ---------- Hero flock stage + scroll choreography ----------
+   The canvas covers the whole hero; the flock lives in the top band at rest
+   and the pointer / click unproject across the full section. On screens tall
+   enough the stage is pinned for 80svh: ScrollTrigger writes --split (the two
+   title lines fly off to opposite sides in 3D), --line-fade and --chrome-fade
+   straight from scroll position, so scrolling up is the exact same move in
+   reverse. The canvas reads the same progress and swoops the flock toward
+   the lens, then settles it back before the pin releases. */
+body.home .hero {
+  --split: 0;
+  --line-fade: 1;
+  --chrome-fade: 1;
+}
+body.home .hero-stage {
+  position: relative;
+}
+body.home .hero-stage > .hero {
+  z-index: 1;
+}
+body.home .hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  background: transparent;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+@media (min-height: 620px) {
+  body.home .hero-stage {
+    height: calc(100svh + 80svh);
+  }
+  body.home .hero-stage > .hero {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 100svh;
+  }
+}
+
+/* Title flight: one line to each side, through the perspective of the h1. */
+body.home .hero-title {
+  perspective: 900px;
+  perspective-origin: 50% 45%;
+}
+body.home .hero-line {
+  transform-origin: 0% 55%;
+  transform: translate3d(calc(var(--split) * -92vw), calc(var(--split) * -16vh), calc(var(--split) * 120px))
+    rotate3d(0, 1, 0, calc(var(--split) * 46deg)) rotateZ(calc(var(--split) * -9deg))
+    scale(calc(1 - var(--split) * 0.2));
+  opacity: var(--line-fade);
+  will-change: transform, opacity;
+}
+body.home .hero-line--offset {
+  transform-origin: 100% 55%;
+  transform: translate3d(calc(var(--split) * 92vw), calc(var(--split) * 22vh), calc(var(--split) * 180px))
+    rotate3d(0, 1, 0, calc(var(--split) * -50deg)) rotateZ(calc(var(--split) * 10deg))
+    scale(calc(1 - var(--split) * 0.18));
+}
+[dir="rtl"] body.home .hero-line {
+  transform-origin: 100% 55%;
+  transform: translate3d(calc(var(--split) * 92vw), calc(var(--split) * -16vh), calc(var(--split) * 120px))
+    rotate3d(0, 1, 0, calc(var(--split) * -46deg)) rotateZ(calc(var(--split) * 9deg))
+    scale(calc(1 - var(--split) * 0.2));
+}
+[dir="rtl"] body.home .hero-line--offset {
+  transform-origin: 0% 55%;
+  transform: translate3d(calc(var(--split) * -92vw), calc(var(--split) * 22vh), calc(var(--split) * 180px))
+    rotate3d(0, 1, 0, calc(var(--split) * 50deg)) rotateZ(calc(var(--split) * -10deg))
+    scale(calc(1 - var(--split) * 0.18));
+}
+/* Secondary copy clears early so the swarm owns the screen mid-scroll. */
+body.home .hero-top,
+body.home .hero-key,
+body.home .hero-foot {
+  opacity: var(--chrome-fade, 1);
+  transform: translate3d(0, calc((1 - var(--chrome-fade, 1)) * -18px), 0);
+}
+body.home .hero.is-cleared .hero-inner {
+  visibility: hidden;
+}
+
+.scene-fallback {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: none;
+}
+.hero-canvas.is-fallback .scene-fallback {
+  display: block;
+}
+.scene-fallback img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  filter: none;
+  opacity: 1;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+}
+
+/* ---------- Hero entrance (replaces the GSAP intro for the React page) ---------- */
+html.has-js:not(.reveal-fallback) .hero-line__in {
+  animation: home-line-in 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+html.has-js:not(.reveal-fallback) .hero-line:nth-child(2) .hero-line__in {
+  animation-delay: 0.11s;
+}
+@keyframes home-line-in {
+  from {
+    transform: translateY(108%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.home .hero-top,
+  body.home .hero-key,
+  body.home .hero-foot {
+    animation: home-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  body.home .hero-top {
+    animation-delay: 0.32s;
+  }
+  body.home .hero-key {
+    animation-delay: 0.58s;
+  }
+  body.home .hero-foot {
+    animation-delay: 0.68s;
+  }
+}
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Scroll reveal (one observer in App.jsx) ---------- */
+html.has-js body.home [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition: opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+html.has-js body.home [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- 01 · Manifesto 3D mark ---------- */
+body.home .manifesto-mark {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: -1.4rem;
+  width: clamp(9rem, 17vw, 15rem);
+  height: clamp(7.6rem, 13.5vw, 11.6rem);
+  font-size: 0;
+  line-height: 0;
+  pointer-events: none;
+}
+.stage-fill {
+  width: 100%;
+  height: 100%;
+}
+.stage-fill canvas,
+.cta-scene canvas {
+  display: block;
+}
+
+/* ---------- 06 · Install ring stage ---------- */
+body.home .cta .chapter-inner {
+  position: relative;
+  z-index: 1;
+}
+.cta-scene {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: min(56%, 47rem);
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 82%, transparent 100%);
+}
+
+/* ---------- Narrow ---------- */
+@media (max-width: 900px) {
+  body.home .cta-scene {
+    inset-inline-end: -14%;
+    width: 86%;
+    opacity: 0.5;
+  }
+}
+/* ---------- Reduced motion: full static composition, no moving layers ---------- */
+@media (prefers-reduced-motion: reduce) {
+  body.home .hero-stage {
+    height: auto !important;
+  }
+  body.home .hero-stage > .hero {
+    position: relative !important;
+    height: auto !important;
+    min-height: 100svh !important;
+  }
+  body.home .hero-line,
+  body.home .hero-line--offset,
+  [dir="rtl"] body.home .hero-line,
+  [dir="rtl"] body.home .hero-line--offset {
+    transform: none !important;
+    will-change: auto;
+  }
+  html.has-js .hero-line__in,
+  html.has-js .hero-line:nth-child(2) .hero-line__in {
+    animation: none !important;
+    transform: none !important;
+  }
+  body.home .hero-title {
+    perspective: none;
+  }
+  body.home .hero.is-cleared .hero-inner {
+    visibility: visible;
+  }
+  html.has-js body.home [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  html.has-js body.home .hero-top,
+  html.has-js body.home .hero-key,
+  html.has-js body.home .hero-foot {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
