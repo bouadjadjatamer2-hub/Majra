@@ -70,11 +70,10 @@ body.home .site-header {
   background: transparent;
   transition: background 0.35s ease, border-color 0.35s ease;
 }
-body.home .site-header.is-stuck {
-  background: rgba(239, 231, 217, 0.88);
+body.home .site-header.is-stuck,
+body.home.nav-open .site-header {
+  background: var(--paper);
   border-bottom-color: var(--rule);
-  backdrop-filter: blur(12px) saturate(1.1);
-  -webkit-backdrop-filter: blur(12px) saturate(1.1);
 }
 body.home .header-inner {
   width: min(100% - (var(--gutter) * 2), var(--wrap));
@@ -115,6 +114,14 @@ body.home .nav a::after {
 }
 body.home .nav a:hover {
   color: var(--ink);
+  background: transparent;
+}
+/* site.css offsets the fixed mobile menu by --header-h (68px) while the
+   home header is 60px, leaving an 8px sliver of the page above the ink sheet. */
+@media (max-width: 900px) {
+  body.home .nav {
+    inset: 60px 0 auto;
+  }
 }
 body.home .lang-btn {
   border: 1px solid var(--ink);

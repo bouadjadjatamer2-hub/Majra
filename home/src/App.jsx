@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Lenis from "lenis";
 import { LangContext, translate, useT } from "./lang.js";
 import { useReducedMotion } from "./hooks.js";
@@ -260,6 +260,29 @@ export default function App() {
     return () => document.removeEventListener("click", onClick);
   }, [reduced]);
 
+  /* A #hash on first load lands before the React sections exist, so the
+   * browser's own jump is lost. Land it once the layout is there. */
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash || hash.length < 2) return undefined;
+    let target;
+    try {
+      target = document.querySelector(hash);
+    } catch (error) {
+      return undefined;
+    }
+    if (!target) return undefined;
+    const jump = () => {
+      const top = target.getBoundingClientRect().top + window.scrollY - 68;
+      const lenis = lenisRef.current;
+      if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
+      else window.scrollTo(0, Math.max(0, top));
+    };
+    jump();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(jump);
+    return undefined;
+  }, []);
+
   /* ---------- Scroll state: stuck header, progress bar, chapter rail ---------- */
   useEffect(() => {
     let raf = 0;
@@ -326,6 +349,15 @@ export default function App() {
     return () => observer.disconnect();
   }, [reduced]);
 
+  const seek = useCallback(
+    (top) => {
+      const lenis = lenisRef.current;
+      if (lenis) lenis.scrollTo(top, { duration: 0.7 });
+      else window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
+    },
+    [reduced]
+  );
+
   const toggleLang = () => setLang((current) => (current === "ar" ? "en" : "ar"));
 
   const value = useMemo(() => ({ lang, t: (key) => translate(lang, key) }), [lang]);
@@ -350,7 +382,7 @@ export default function App() {
         <Hero reduced={reduced} />
 
         {/* ================= 01 · MANIFESTO ================= */}
-        <Manifesto reduced={reduced} />
+        <Manifesto reduced={reduced} onSeek={seek} />
 
         {/* ================= 02 · APPS ================= */}
         <section className="chapter apps" id="apps">

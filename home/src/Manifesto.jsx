@@ -1,43 +1,28 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import { clamp01, useInView } from "./hooks.js";
 import { useT } from "./lang.js";
 import MarkScene from "./scenes/MarkScene.jsx";
 
-/* 01 · Manifesto — a print broadsheet that pins while it is read.
+/* 01 · Manifesto — six clauses, one at a time.
  *
- * The logo is a six-blade vermilion asterisk. Here each blade carries one
- * clause of the manifesto: as the pinned stage is read, the copy lights up
- * clause by clause, that clause's blade prints outward from the cream hub,
- * and the star turns 60° so the finished blade lands under the top
- * registration notch. Six clauses make exactly one full revolution, then
- * the vermilion catalog pushes the stage on. Every pose is a pure function
- * of scroll position (no time-based easing on the pose), so scrolling back
- * up retraces the same frames.
- *
- * Below 1024px the stage is not pinned: the copy comes first and the dial
- * follows as the payoff, still driven by the same scroll progress. For
- * reduced motion the stage is a static composition (SVG mark, full copy, no
- * rotation, no pin); without WebGL the SVG prints the blades instead. */
+ * The logo is a six-blade vermilion asterisk turned into a press dial. On
+ * desktop the stage pins for a short travel (6 × 44px): each wheel notch is
+ * taken over here and steps exactly one clause — the clause stamps in, one
+ * blade prints, the star snaps 60°. One gesture is one clause, none is spent
+ * scrolling through dead pin; the tick past the last clause, or back past the
+ * first, is handed straight to the page. Scroll position still maps to the
+ * same six bands, so anchors and scrolling backwards walk the poses in
+ * reverse. Below 1024px the deck steps by its own controls (mark, arrows,
+ * ticks). For reduced motion the section is a static broadsheet. Without
+ * WebGL the SVG star turns and prints on the same steps. */
 
 const BLADES = 6;
-const smooth = (t) => t * t * (3 - 2 * t);
-
-function buildRanges(clauses) {
-  const weights = clauses.map((clause) => Math.max(6, clause.replace(/\s+/g, " ").trim().length));
-  const total = weights.reduce((sum, w) => sum + w, 0) || 1;
-  let acc = 0;
-  return weights.map((w) => {
-    const a = acc / total;
-    acc += w;
-    return [a, acc / total];
-  });
-}
-
-/* Same final angles as the 3D mark after one full turn: every blade i ends
- * 60° further round, with blade 5 under the top registration notch. */
-const SVG_ANGLES = [150, 210, 270, 330, 30, 90];
+/* Blades in the order the 3D star draws them, mirrored for SVG's y-down
+ * coordinates: blade 0 starts up-left and turns clockwise onto 12 o'clock. */
+const SVG_ANGLES = [210, 150, 90, 30, 330, 270];
 const DIAL_TICKS = Array.from({ length: 60 }, (_, i) => i * 6);
+const pad = (n) => String(n).padStart(2, "0");
 
 function Dial() {
   return (
@@ -64,35 +49,37 @@ function Dial() {
   );
 }
 
-function MarkSvg({ complete }) {
+function MarkSvg({ complete = false, turn = 0, lit = 0 }) {
   return (
     <svg className="mark-svg" viewBox="-112 -112 224 224" aria-hidden="true" focusable="false">
-      <g className="mark-svg__ghost">
-        {SVG_ANGLES.map((angle) => (
-          <line key={angle} x1="7" y1="0" x2="87" y2="0" transform={`rotate(${angle})`} />
-        ))}
+      <g className="mark-svg__star" style={complete ? undefined : { transform: `rotate(${turn}deg)` }}>
+        <g className="mark-svg__ghost">
+          {SVG_ANGLES.map((angle) => (
+            <line key={angle} x1="7" y1="0" x2="87" y2="0" transform={`rotate(${angle})`} />
+          ))}
+        </g>
+        <g className="mark-svg__lit">
+          {SVG_ANGLES.map((angle, i) => (
+            <line
+              key={angle}
+              x1="7"
+              y1="0"
+              x2="87"
+              y2="0"
+              transform={`rotate(${angle})`}
+              pathLength="1"
+              style={{ "--b": complete || lit > i ? 1 : 0 }}
+            />
+          ))}
+        </g>
+        <circle className="mark-svg__ring" r="51.4" pathLength="100" transform="rotate(43)" />
       </g>
-      <g className="mark-svg__lit">
-        {SVG_ANGLES.map((angle, i) => (
-          <line
-            key={angle}
-            x1="7"
-            y1="0"
-            x2="87"
-            y2="0"
-            transform={`rotate(${angle})`}
-            pathLength="1"
-            style={{ "--b": complete ? 1 : `var(--b${i}, 0)` }}
-          />
-        ))}
-      </g>
-      <circle className="mark-svg__ring" r="51.4" pathLength="100" transform="rotate(43)" />
       <circle className="mark-svg__hub" r="9.3" />
     </svg>
   );
 }
 
-export default function Manifesto({ reduced }) {
+export default function Manifesto({ reduced, onSeek }) {
   const t = useT();
   const clauses = useMemo(() => {
     const list = t("home.manifestoClauses");
@@ -102,141 +89,181 @@ export default function Manifesto({ reduced }) {
     const list = t("home.manifestoBlades");
     return Array.isArray(list) && list.length === BLADES ? list : clauses.map(() => "");
   }, [t, clauses]);
-  const ranges = useMemo(() => buildRanges(clauses), [clauses]);
 
   const sectionRef = useRef(null);
   const pinRef = useRef(null);
   const stageRef = useRef(null);
-  const numRef = useRef(null);
-  const tagRef = useRef(null);
-  const state = useRef({ q: 0, arr: 0 });
+  const state = useRef({ step: 0, arr: 0 });
   const pointer = useRef({ x: 0, y: 0, on: false });
-  const active = useInView(sectionRef, "160px 0px");
+  const activeRef = useRef(0);
+  const busyRef = useRef(0); // ignore scroll-derived steps while our own seek settles
+  const engagedRef = useRef(false); // the deck owns wheel input
+  const gestureRef = useRef({ last: 0, until: 0, fired: false, dir: 0, acc: 0 });
+  const [active, setActive] = useState(0);
+  const [rev, setRev] = useState(false);
+  const inView = useInView(sectionRef, "160px 0px");
   const [failed, setFailed] = useState(false);
   const svgMark = reduced || failed;
 
+  const applyStep = useCallback((idx, direction) => {
+    const next = Math.max(0, Math.min(BLADES - 1, idx));
+    const prev = activeRef.current;
+    if (next === prev) return;
+    activeRef.current = next;
+    state.current.step = next;
+    setActive(next);
+    setRev(direction ? direction < 0 : next < prev);
+  }, []);
+
+  /* Scroll and wheel → step. Pinned desktop: the section spans one screen
+   * plus a short travel (`--m-step` × 6). A wheel notch is taken over here
+   * and steps exactly one clause — one trackpad gesture is one clause — then
+   * the page glides to that clause's band; the tick past either end falls
+   * through to normal scrolling. Scroll position stays the source of truth
+   * for anchors, scrollbar drags, keyboard scrolling and reverse travel. */
   useEffect(() => {
     const section = sectionRef.current;
     const pin = pinRef.current;
     if (!section || !pin) return undefined;
     if (reduced) {
-      section.classList.remove("is-live");
-      ["--q", "--arr", ...Array.from({ length: BLADES }, (_, i) => `--b${i}`)].forEach((name) =>
-        section.style.removeProperty(name)
-      );
-      state.current.q = 1;
+      state.current.step = activeRef.current;
       state.current.arr = 1;
       return undefined;
     }
-
-    const clauseEls = Array.from(section.querySelectorAll(".manifesto-clause"));
-    const words = [];
-    ranges.forEach(([a, b], ci) => {
-      const els = clauseEls[ci] ? Array.from(clauseEls[ci].querySelectorAll(".w")) : [];
-      const total = els.reduce((sum, el) => sum + el.textContent.length, 0) || 1;
-      let acc = 0;
-      els.forEach((el) => {
-        words.push([el, a + (acc / total) * (b - a)]);
-        acc += el.textContent.length;
-      });
-    });
-
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const ENTER = 140;
     let raf = 0;
-    let lastNum = "";
-    let lastTag = "";
-    let lastActive = -1;
-
+    const geom = () => {
+      const vh = window.innerHeight;
+      const secTop = section.getBoundingClientRect().top + window.scrollY;
+      const travel = Math.max(1, section.offsetHeight - pin.offsetHeight);
+      return { vh, secTop, travel, y: window.scrollY, step: travel / BLADES };
+    };
     const paint = () => {
       raf = 0;
-      const vh = window.innerHeight;
       const rect = section.getBoundingClientRect();
-      const pinned = window.getComputedStyle(pin).position === "sticky";
-      let q;
-      let arr;
-      if (pinned) {
-        const travel = Math.max(1, section.offsetHeight - pin.offsetHeight);
-        const p = clamp01(-rect.top / travel);
-        q = clamp01((p - 0.025) / 0.895);
-        arr = clamp01(1 - rect.top / Math.max(1, vh));
-      } else {
-        arr = clamp01((vh - rect.top) / Math.max(1, vh));
-        const h = rect.height;
-        const start = vh * 0.84;
-        const end = vh * 0.36 - h;
-        q = clamp01((start - rect.top) / Math.max(1, start - end));
-      }
-      state.current.q = q;
-      state.current.arr = arr;
-
-      section.classList.add("is-live");
-      section.style.setProperty("--q", q.toFixed(4));
-      section.style.setProperty("--arr", arr.toFixed(4));
-
-      let activeIdx = BLADES - 1;
-      for (let i = 0; i < ranges.length; i += 1) {
-        const [a, b] = ranges[i];
-        const bi = smooth(clamp01((q - a) / Math.max(1e-4, b - a)));
-        section.style.setProperty(`--b${i}`, bi.toFixed(4));
-        const el = clauseEls[i];
-        if (!el) continue;
-        if (q < b && activeIdx === BLADES - 1) activeIdx = Math.min(i, BLADES - 1);
-        el.classList.toggle("is-done", bi >= 0.999);
-      }
-      if (activeIdx !== lastActive) {
-        lastActive = activeIdx;
-        clauseEls.forEach((el, i) => el.classList.toggle("is-active", i === activeIdx));
-      }
-
-      for (let w = 0; w < words.length; w += 1) {
-        const [el, threshold] = words[w];
-        el.classList.toggle("is-lit", q >= threshold);
-      }
-
-      const num = String(activeIdx + 1).padStart(2, "0");
-      if (num !== lastNum && numRef.current) {
-        lastNum = num;
-        numRef.current.textContent = num;
-      }
-      const tag = blades[activeIdx] || "";
-      if (tag !== lastTag && tagRef.current) {
-        lastTag = tag;
-        tagRef.current.textContent = tag;
-      }
+      const { vh, secTop, travel, y, step } = geom();
+      state.current.arr = clamp01((vh - rect.top) / Math.max(1, vh));
+      if (!desktop.matches || window.getComputedStyle(pin).position !== "sticky") return;
+      if (y < secTop - ENTER || y > secTop + travel + ENTER) engagedRef.current = false;
+      if (performance.now() < busyRef.current) return;
+      if (y <= secTop) applyStep(0, -1);
+      else if (y >= secTop + travel) applyStep(BLADES - 1, 1);
+      else applyStep(Math.round((y - secTop) / step - 0.5));
     };
-
     const onScroll = () => {
       if (!raf) raf = window.requestAnimationFrame(paint);
+    };
+    const onWheel = (event) => {
+      if (!desktop.matches || event.ctrlKey || window.getComputedStyle(pin).position !== "sticky") return;
+      const g = geom();
+      if (g.y < g.secTop - ENTER || g.y > g.secTop + g.travel + ENTER) {
+        engagedRef.current = false;
+        return;
+      }
+      const raw = event.deltaY * (event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? g.vh : 1);
+      if (!raw) return;
+      const dir = raw > 0 ? 1 : -1;
+      const cur = activeRef.current;
+      let next = -1;
+      if (dir > 0) next = !engagedRef.current && g.y < g.secTop ? 0 : cur < BLADES - 1 ? cur + 1 : -1;
+      else next = !engagedRef.current && g.y > g.secTop + g.travel ? BLADES - 1 : cur > 0 ? cur - 1 : -1;
+      if (next < 0) {
+        engagedRef.current = false;
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const now = performance.now();
+      const gs = gestureRef.current;
+      const notch = Math.abs(raw) >= 50;
+      if (now - gs.last > 150 || dir !== gs.dir) {
+        gs.dir = dir;
+        gs.acc = 0;
+        gs.fired = false;
+      }
+      gs.last = now;
+      if (now < gs.until) return;
+      if (!notch) {
+        if (gs.fired) return;
+        gs.acc += raw;
+        if (Math.abs(gs.acc) < 24) return;
+      }
+      gs.fired = true;
+      gs.until = now + (notch ? 80 : 360);
+      engagedRef.current = true;
+      applyStep(next, dir);
+      busyRef.current = now + 560;
+      const target = g.secTop + (next + 0.5) * g.step;
+      if (onSeek) onSeek(target);
+      else window.scrollTo({ top: target, behavior: "smooth" });
     };
     paint();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    window.addEventListener("wheel", onWheel, { passive: false, capture: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(onScroll);
     return () => {
       window.cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("wheel", onWheel, { capture: true });
     };
-  }, [reduced, ranges, blades]);
+  }, [reduced, applyStep, onSeek]);
+
+  const goTo = useCallback(
+    (raw) => {
+      if (reduced) return;
+      const target = ((raw % BLADES) + BLADES) % BLADES;
+      const prev = activeRef.current;
+      if (target === prev) return;
+      const section = sectionRef.current;
+      const pin = pinRef.current;
+      const pinned = pin && window.getComputedStyle(pin).position === "sticky";
+      applyStep(target, target > prev ? 1 : -1);
+      if (pinned && section) {
+        const travel = Math.max(1, section.offsetHeight - pin.offsetHeight);
+        const top = section.getBoundingClientRect().top + window.scrollY + ((target + 0.5) / BLADES) * travel;
+        busyRef.current = performance.now() + 620;
+        engagedRef.current = false;
+        if (onSeek) onSeek(top);
+        else window.scrollTo({ top, behavior: "smooth" });
+      }
+    },
+    [reduced, onSeek, applyStep]
+  );
+
+  const onMarkClick = () => goTo(activeRef.current + 1);
 
   const onPointerMove = (event) => {
     if (reduced || failed || !stageRef.current) return;
     const rect = stageRef.current.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const x = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
-    const y = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
-    pointer.current.x = Math.max(-1, Math.min(1, x));
-    pointer.current.y = Math.max(-1, Math.min(1, y));
+    pointer.current.x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
+    pointer.current.y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
     pointer.current.on = true;
   };
   const onPointerLeave = () => {
     pointer.current.on = false;
   };
 
+  const shown = reduced ? BLADES - 1 : active;
+  const classNames = [
+    "chapter manifesto",
+    svgMark ? "is-svg" : "",
+    reduced ? "is-reduced" : "",
+    !reduced && inView ? "is-live" : "",
+    !reduced && rev ? "is-rev" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <section
-      className={`chapter manifesto${svgMark ? " is-svg" : ""}${reduced ? " is-reduced" : ""}`}
+      className={classNames}
       id="manifesto"
       ref={sectionRef}
+      style={reduced ? undefined : { "--turn": active }}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
     >
@@ -253,54 +280,139 @@ export default function Manifesto({ reduced }) {
           </header>
 
           <div className="manifesto-body">
-            <ol className="manifesto-list">
-              {clauses.map((clause, ci) => (
-                <li className="manifesto-clause" key={ci}>
-                  <span className="manifesto-index" aria-hidden="true">
-                    {String(ci + 1).padStart(2, "0")}
-                  </span>
-                  <p className="manifesto-line">
-                    {clause
-                      .split(/\s+/)
-                      .filter(Boolean)
-                      .map((word, wi) => (
-                        <span key={wi}>
-                          {wi > 0 ? " " : null}
-                          <span className="w">{word}</span>
-                        </span>
-                      ))}
-                  </p>
-                </li>
-              ))}
-            </ol>
+            <div className="manifesto-copy">
+              <ol className="manifesto-list">
+                {clauses.map((clause, ci) => {
+                  const on = reduced || ci === active;
+                  return (
+                    <li
+                      className={`manifesto-clause${on ? " is-active" : ""}`}
+                      key={ci}
+                      aria-hidden={!reduced && !on ? "true" : undefined}
+                    >
+                      <span className="manifesto-index" aria-hidden="true">
+                        {pad(ci + 1)}
+                      </span>
+                      <p className="manifesto-line">
+                        {clause
+                          .split(/\s+/)
+                          .filter(Boolean)
+                          .map((word, wi) => (
+                            <span key={wi}>
+                              {wi > 0 ? " " : null}
+                              <span className="w" style={{ "--wi": wi }}>
+                                {word}
+                              </span>
+                            </span>
+                          ))}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
 
-            <div className="manifesto-art" aria-hidden="true">
+              {!reduced && (
+                <div className="manifesto-controls">
+                  <button
+                    type="button"
+                    className="manifesto-nav"
+                    onClick={() => goTo(active - 1)}
+                    disabled={active === 0}
+                    aria-label={t("home.manifestoPrev")}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path
+                        d="M14.5 6.5 9 12l5.5 5.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="manifesto-nav"
+                    onClick={() => goTo(active + 1)}
+                    disabled={active === BLADES - 1}
+                    aria-label={t("home.manifestoNext")}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path
+                        d="M9.5 6.5 15 12l-5.5 5.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                  <p className="manifesto-hint">
+                    <span className="manifesto-hint__wheel">{t("home.manifestoHint")}</span>
+                    <span className="manifesto-hint__touch">{t("home.manifestoHintTap")}</span>
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="manifesto-art">
               <div className="mark-stage" ref={stageRef}>
                 <Dial />
-                {svgMark ? (
-                  <MarkSvg complete={reduced} />
+                {reduced ? (
+                  <MarkSvg complete />
+                ) : svgMark ? (
+                  <MarkSvg turn={60 * (active + 1)} lit={active + 1} />
                 ) : (
                   <ErrorBoundary fallback={null} onError={() => setFailed(true)}>
-                    <MarkScene state={state} pointer={pointer} ranges={ranges} active={active} />
+                    <MarkScene state={state} pointer={pointer} active={inView} />
                   </ErrorBoundary>
+                )}
+                {!reduced && (
+                  <button
+                    type="button"
+                    className="mark-hit"
+                    onClick={onMarkClick}
+                    aria-label={t("home.manifestoMark")}
+                  />
                 )}
               </div>
 
-              <div className="manifesto-meter">
-                {clauses.map((_, ci) => (
-                  <span key={ci} style={{ "--b": reduced ? 1 : `var(--b${ci}, 0)` }} />
-                ))}
-              </div>
+              {reduced ? (
+                <div className="manifesto-meter" aria-hidden="true">
+                  {clauses.map((_, ci) => (
+                    <span className="manifesto-tick is-done" key={ci} />
+                  ))}
+                </div>
+              ) : (
+                <div className="manifesto-meter">
+                  {clauses.map((clause, ci) => (
+                    <button
+                      key={ci}
+                      type="button"
+                      className={`manifesto-tick${ci === active ? " is-active" : ""}${ci < active ? " is-done" : ""}`}
+                      onClick={() => goTo(ci)}
+                      aria-label={`${pad(ci + 1)} — ${clause}`}
+                      aria-current={ci === active ? "step" : undefined}
+                    />
+                  ))}
+                </div>
+              )}
 
               <div className="manifesto-readout">
                 <span className="manifesto-readout__count">
-                  <b ref={numRef}>{reduced ? "06" : "01"}</b>
-                  <span>/ {String(clauses.length).padStart(2, "0")}</span>
+                  <b key={shown}>{pad(shown + 1)}</b>
+                  <span>/ {pad(BLADES)}</span>
                 </span>
-                <span className="manifesto-readout__tag" ref={tagRef}>
-                  {blades[reduced ? BLADES - 1 : 0]}
-                </span>
+                <span className="manifesto-readout__tag">{blades[shown]}</span>
               </div>
+
+              {!reduced && (
+                <p className="manifesto-status" role="status" aria-live="polite">
+                  {`${t("home.manifestoClauseOf")} ${pad(active + 1)} / ${pad(BLADES)} — ${clauses[active]}`}
+                </p>
+              )}
             </div>
           </div>
         </div>

@@ -4,12 +4,11 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import * as THREE from "three";
 
 /* The studio mark as a live object: six vermilion blades, an ink orbit ring
- * and a cream hub. It is the logo turned into a press dial — each manifesto
- * clause prints one blade outward from the hub while the star turns 60°, so
- * the finished blade lands under the top registration notch and six clauses
- * make exactly one revolution. Every pose is a pure function of
- * `state.current` ({ q, arr } written by Manifesto.jsx) plus a slow idle
- * sway and pointer tilt. */
+ * and a cream hub. It is the logo turned into a press dial — `state.current`
+ * carries the active clause (0..5), and the star springs 60° for every step
+ * while that clause's blade prints outward from the hub, so the finished
+ * blade lands under the top registration notch and six clauses make exactly
+ * one revolution. Tilt follows the pointer with a gentle idle sway. */
 
 const POP = "#f03a0f";
 const INK = "#16140e";
@@ -20,8 +19,14 @@ const BLADES = 6;
 const TAU = Math.PI * 2;
 const SIXTH = TAU / 6;
 const BLADE_ANGLE0 = Math.PI / 2; // registration notch sits at 12 o'clock (+Y)
-const smooth = (t) => t * t * (3 - 2 * t);
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
+
+/* Under-damped springs: the star swings past the notch and settles back,
+ * each blade plucks past full length as it prints, and the whole dial takes
+ * a short punch on every step. */
+const SPIN = { k: 78, d: 10.5 };
+const BLADE = { k: 210, d: 13 };
+const PULSE = { k: 150, d: 12 };
 
 function makeBlade(width, depth, bevel) {
   const hw = width / 2;
@@ -63,12 +68,16 @@ function StudioEnvironment({ intensity }) {
   return null;
 }
 
-function MarkRig({ state, pointer, ranges }) {
+function MarkRig({ state, pointer }) {
   const root = useRef(null);
   const spinner = useRef(null);
   const ring = useRef(null);
   const lit = useRef([]);
   const tilt = useRef({ x: 0, y: 0 });
+  const spin = useRef({ value: -SIXTH, velocity: 0 });
+  const blades = useRef(Array.from({ length: BLADES }, () => ({ value: 0, velocity: 0 })));
+  const pulse = useRef({ value: 0, velocity: 0 });
+  const lastStep = useRef(state.current.step);
 
   const geometry = useMemo(
     () => ({
@@ -87,7 +96,8 @@ function MarkRig({ state, pointer, ranges }) {
     [geometry]
   );
 
-  /* Blade 0 starts at 2 o'clock (150°) and blade i sits 60° further on. */
+  /* Blade 0 starts at 2 o'clock (150°) and blade i sits 60° further on, so
+   * after turning -(step + 1) × 60° the active blade is at 12 o'clock. */
   const angles = useMemo(
     () => Array.from({ length: BLADES }, (_, i) => BLADE_ANGLE0 + ((i + 1) * Math.PI) / 3),
     []
@@ -95,9 +105,9 @@ function MarkRig({ state, pointer, ranges }) {
 
   useFrame((clock, delta) => {
     if (!root.current || !spinner.current) return;
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.033);
     const t = clock.clock.elapsedTime;
-    const { q, arr } = state.current;
+    const { step, arr } = state.current;
 
     const ptr = pointer.current;
     const tx = ptr.on ? ptr.y * 0.15 : 0;
@@ -106,33 +116,40 @@ function MarkRig({ state, pointer, ranges }) {
     tilt.current.x += (tx - tilt.current.x) * follow;
     tilt.current.y += (ty - tilt.current.y) * follow;
 
+    if (step !== lastStep.current) {
+      lastStep.current = step;
+      pulse.current.velocity += 6.5;
+    }
+    const pl = pulse.current;
+    pl.value += pl.velocity * dt;
+    pl.velocity += (-pl.value * PULSE.k - pl.velocity * PULSE.d) * dt;
+
     const enter = 1 - clamp01(arr);
     root.current.rotation.set(
-      0.255 + tilt.current.x + Math.sin(t * 0.31 + 0.6) * 0.03,
-      -0.34 + tilt.current.y + Math.sin(t * 0.43) * 0.04,
+      0.255 + tilt.current.x + Math.sin(t * 0.31 + 0.6) * 0.03 + pl.value * 0.03,
+      -0.34 + tilt.current.y + Math.sin(t * 0.43) * 0.04 - pl.value * 0.03,
       0
     );
-    root.current.scale.setScalar(1.0 + 0.1 * clamp01(arr));
+    root.current.scale.setScalar((1.0 + 0.1 * clamp01(arr)) * (1 + 0.055 * pl.value));
 
-    /* Find the clause being read and how far through it we are; the star
-     * turns one sixth per clause so the printing blade lands on the notch. */
-    let idx = 0;
-    for (let i = 0; i < BLADES; i += 1) {
-      const r = ranges[i];
-      if (r && q >= r[0]) idx = i;
-    }
-    const [a, b] = ranges[idx] || [0, 1 / BLADES];
-    const local = smooth(clamp01((q - a) / Math.max(1e-4, b - a)));
-    spinner.current.rotation.z = -(idx + local) * SIXTH + enter * 0.62 + Math.sin(t * 0.36) * 0.012;
+    const target = -((step + 1) * SIXTH);
+    const s = spin.current;
+    s.velocity += (target - s.value) * SPIN.k * dt;
+    s.velocity *= Math.exp(-SPIN.d * dt);
+    s.value += s.velocity * dt;
+    spinner.current.rotation.z = s.value + enter * 0.62 + Math.sin(t * 0.36) * 0.012;
     if (ring.current) ring.current.rotation.x = 0.12 + Math.sin(t * 0.29) * 0.05;
 
     for (let i = 0; i < BLADES; i += 1) {
       const node = lit.current[i];
       if (!node) continue;
-      const [ra, rb] = ranges[i] || [i / BLADES, (i + 1) / BLADES];
-      const p = smooth(clamp01((q - ra) / Math.max(1e-4, rb - ra)));
-      node.visible = p > 0.004;
-      node.scale.x = Math.max(0.004, p);
+      const b = blades.current[i];
+      const goal = i <= step ? 1 : 0;
+      b.velocity += (goal - b.value) * BLADE.k * dt;
+      b.velocity *= Math.exp(-BLADE.d * dt);
+      b.value += b.velocity * dt;
+      node.visible = b.value > 0.004;
+      node.scale.x = Math.max(0.004, b.value);
     }
   });
 
@@ -168,7 +185,7 @@ function MarkRig({ state, pointer, ranges }) {
   );
 }
 
-export default function MarkScene({ state, pointer, ranges, active }) {
+export default function MarkScene({ state, pointer, active }) {
   return (
     <Canvas
       flat
@@ -185,7 +202,7 @@ export default function MarkScene({ state, pointer, ranges, active }) {
       <ambientLight intensity={0.52} />
       <directionalLight position={[4.2, 5.6, 4.4]} intensity={1.85} color="#fff4e4" />
       <directionalLight position={[-4, 1.4, 3.6]} intensity={0.55} color="#ffdcc4" />
-      <MarkRig state={state} pointer={pointer} ranges={ranges} />
+      <MarkRig state={state} pointer={pointer} />
     </Canvas>
   );
 }

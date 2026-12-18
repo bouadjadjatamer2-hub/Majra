@@ -14,6 +14,34 @@ body.home .scroll-progress span {
   box-shadow: none;
 }
 
+/* ---------- Catalog (vermilion): small type in ink for WCAG AA ----------
+   home.css paints every catalog element cream; cream on vermilion is
+   3.6:1, enough for the big headings but not small copy. Keep the display
+   headings cream and print the small type in ink (4.66:1). */
+body.home .apps .kicker,
+body.home .apps .app-row__num,
+body.home .apps .app-row__desc,
+body.home .apps .app-row__meta {
+  color: #16140e;
+}
+
+/* ---------- Mobile menu: ink panel needs paper type ----------
+   site.css paints the open menu as a near-black sheet and leaves the links
+   on --ink-soft, which the Print palette turns dark. Keep the bold ink panel
+   and light the links for it. */
+body.home.nav-open .nav {
+  background: var(--ink);
+  border-bottom-color: rgba(239, 231, 217, 0.2);
+}
+body.home.nav-open .nav a {
+  color: var(--paper);
+}
+body.home.nav-open .nav a:hover,
+body.home.nav-open .nav a:focus-visible {
+  color: var(--paper);
+  background: rgba(239, 231, 217, 0.12);
+}
+
 /* ---------- Hero flock stage + scroll choreography ----------
    The canvas covers the whole hero; the flock lives in the top band at rest
    and the pointer / click unproject across the full section. Nothing is
@@ -162,12 +190,14 @@ html.has-js body.home [data-reveal].is-in {
   transform: none;
 }
 
-/* ---------- 01 · Manifesto stage ----------
-   A print broadsheet pinned under the hero. The six clauses are read one by
-   one; the asterisk dial prints one blade per clause and turns 60° so the
-   finished blade lands under the registration notch — six clauses make one
-   full revolution. Manifesto.jsx writes --q, --arr and --b0..5 from scroll
-   position only, so scrolling back up retraces the same frames. */
+/* ---------- 01 · Manifesto — the press dial ----------
+   One clause at a time. On desktop the stage pins for a short 6 × 44px
+   travel and Manifesto.jsx takes over the wheel: each notch (one trackpad
+   gesture) steps exactly one clause, which stamps in word by word, draws
+   its rule, prints one blade and snaps the star 60°. The tick past either
+   end releases to normal scrolling, so no gesture is spent on dead pin.
+   The 3D star follows with springs, the SVG fallback with CSS transitions.
+   Reduced motion renders the static broadsheet. */
 body.home .manifesto.chapter {
   padding: 0;
   border-top: 0;
@@ -243,107 +273,289 @@ body.home .manifesto.chapter {
   align-items: center;
   column-gap: clamp(1.5rem, 4vw, 4.5rem);
 }
+.manifesto-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1rem, 3.4vh, 2rem);
+  min-width: 0;
+}
 
-/* Copy: six numbered clauses with hairline rules; unread words sit in muted
-   ink (5.6:1 on paper), lit words in full ink. The active clause's rule and
-   index turn vermilion. */
+/* The six clauses share one grid cell so only the active clause shows and
+   the block never jumps height between clauses. */
 .manifesto-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(0.2rem, 0.9vh, 0.6rem);
+  display: grid;
   min-width: 0;
 }
 .manifesto-clause {
+  grid-area: 1 / 1;
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr);
   align-items: start;
-  padding-bottom: clamp(0.2rem, 0.9vh, 0.6rem);
-  border-bottom: 1px solid var(--rule);
-  transition: border-color 0.3s ease;
+  min-width: 0;
+  position: relative;
+  padding-bottom: clamp(0.5rem, 1.5vh, 0.95rem);
+  opacity: 0;
+  transform: translate3d(0, -0.3em, 0);
+  transition: opacity 0.16s ease-in, transform 0.16s ease-in;
+  pointer-events: none;
+}
+.manifesto.is-rev .manifesto-clause:not(.is-active) {
+  transform: translate3d(0, 0.3em, 0);
 }
 .manifesto-clause.is-active {
-  border-bottom-color: var(--pop);
+  opacity: 1;
+  transform: none;
+  transition: none;
+  pointer-events: auto;
+}
+/* A rule is drawn under each clause as it stamps in. */
+.manifesto-clause::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--ink);
+  transform: scaleX(0);
+  opacity: 0;
+}
+[dir="rtl"] .manifesto-clause::after {
+  transform-origin: 100% 50%;
+}
+.manifesto.is-live .manifesto-clause.is-active::after {
+  animation: manifesto-rule 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both;
+}
+@keyframes manifesto-rule {
+  from {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
 }
 .manifesto-index {
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
-  padding-top: 0.72em;
+  padding-top: 0.8em;
   font-family: var(--font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.14em;
-  color: var(--muted);
+  color: var(--pop-text);
   white-space: nowrap;
-  transition: color 0.25s linear;
 }
 .manifesto-index::before {
   content: "";
   width: 0.42rem;
   height: 0.42rem;
   background: var(--pop);
-  transform: scale(0);
-  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.manifesto-clause.is-done .manifesto-index {
-  color: var(--ink);
+[dir="rtl"] .manifesto-index {
+  padding-top: 0.55em;
 }
-.manifesto-clause.is-active .manifesto-index {
-  color: var(--pop-text);
+.manifesto.is-live .manifesto-clause.is-active .manifesto-index {
+  animation: manifesto-index 0.52s cubic-bezier(0.2, 1.35, 0.4, 1) both;
 }
-.manifesto-clause.is-active .manifesto-index::before {
-  transform: scale(1);
+@keyframes manifesto-index {
+  0% {
+    opacity: 0;
+    transform: scale(2.1) rotate(-10deg);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(0.94) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
 }
 .manifesto-line {
   margin: 0;
+  perspective: 800px;
   font-family: var(--font-display);
-  font-weight: 640;
+  font-weight: 650;
   font-stretch: 88%;
-  font-size: clamp(1.5rem, min(3.5vw, 5.3vh), 3.6rem);
-  line-height: 1.02;
-  letter-spacing: -0.018em;
+  font-size: clamp(2.1rem, min(4.7vw, 7.2vh), 4.7rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
   text-transform: none;
   color: var(--ink);
   text-wrap: balance;
-}
-.manifesto-line .w {
-  color: var(--muted);
-  transition: color 0.22s linear;
-}
-.manifesto-line .w.is-lit {
-  color: var(--ink);
 }
 [dir="rtl"] .manifesto-line {
   font-family: "IBM Plex Sans Arabic", var(--font-body);
   font-stretch: 100%;
   font-weight: 600;
-  font-size: clamp(1.35rem, min(3.1vw, 4.6vh), 3.1rem);
-  line-height: 1.5;
+  font-size: clamp(1.7rem, min(3.9vw, 6.4vh), 3.9rem);
+  line-height: 1.42;
   letter-spacing: 0;
   text-wrap: pretty;
 }
+.manifesto-line .w {
+  display: inline-block;
+  color: var(--ink);
+  transform-origin: 50% 100%;
+  backface-visibility: hidden;
+}
+/* The clause is wiped in like a squeegee pass while each word flips up off
+   the paper, so a wheel tick reads as one printed sheet replacing the last. */
+.manifesto.is-live .manifesto-clause.is-active .manifesto-line {
+  animation: manifesto-wipe 0.5s cubic-bezier(0.3, 0.9, 0.2, 1) both;
+}
+[dir="rtl"] .manifesto.is-live .manifesto-clause.is-active .manifesto-line {
+  animation-name: manifesto-wipe-rtl;
+}
+.manifesto.is-live .manifesto-clause.is-active .w {
+  animation: manifesto-word 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--wi, 0) * 26ms);
+}
+.manifesto.is-live.is-rev .manifesto-clause.is-active .w {
+  animation-name: manifesto-word-back;
+}
+@keyframes manifesto-wipe {
+  from {
+    clip-path: inset(-0.55em 100% -0.35em -0.12em);
+  }
+  to {
+    clip-path: inset(-0.55em -0.12em -0.35em -0.12em);
+  }
+}
+@keyframes manifesto-wipe-rtl {
+  from {
+    clip-path: inset(-0.55em -0.12em -0.35em 100%);
+  }
+  to {
+    clip-path: inset(-0.55em -0.12em -0.35em -0.12em);
+  }
+}
+@keyframes manifesto-word {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.6em, -60px) rotateX(-72deg) scale(0.94);
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes manifesto-word-back {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -0.6em, -60px) rotateX(72deg) scale(0.94);
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 
-/* Dial: outer rule, tick ring that turns with --q, registration notch at 12
-   o'clock, then the mark itself (R3F canvas or the SVG fallback). */
+/* Step controls: prev / next arrows and the wheel / tap hint. */
+.manifesto-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.7rem;
+  padding-inline-start: 2.5rem;
+}
+.manifesto-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.2s linear, color 0.2s linear, border-color 0.2s linear, opacity 0.2s linear;
+}
+.manifesto-nav svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  display: block;
+}
+.manifesto-nav:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.manifesto-nav:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+[dir="rtl"] .manifesto-nav svg {
+  transform: scaleX(-1);
+}
+.manifesto-hint {
+  margin: 0;
+  margin-inline-start: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.manifesto-hint__touch {
+  display: none;
+}
+[dir="rtl"] .manifesto-hint {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Dial column: rotating tick ring, registration notch, star (R3F or SVG),
+   step meter, readout. */
 .manifesto-art {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(0.7rem, 1.8vh, 1.15rem);
+  gap: clamp(0.5rem, 1.5vh, 0.9rem);
   min-width: 0;
-  pointer-events: none;
 }
 .mark-stage {
   position: relative;
   flex: none;
-  width: min(100%, 36rem, 58vh, calc(100vh - 18rem));
+  width: min(100%, 34rem, 56vh, calc(100vh - 18rem));
   aspect-ratio: 1 / 1;
+}
+.mark-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.mark-hit:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
 }
 .mark-stage canvas {
   display: block;
+  pointer-events: none;
 }
 .manifesto-dial,
 .mark-svg {
@@ -364,9 +576,10 @@ body.home .manifesto.chapter {
   stroke: var(--rule-strong);
   stroke-width: 0.7;
   stroke-dasharray: 0.7 4.4;
-  /* Dash offset moves the dots along the circle like a turning ring; no
-     transform-origin maths needed in SVG. Two full circumferences per turn. */
-  stroke-dashoffset: calc(var(--q, 0) * -1143);
+  /* One sixth of the ring circumference per clause: six clauses turn the
+     dotted ring one full, seamless revolution. */
+  stroke-dashoffset: calc(var(--turn, 0) * -95.3);
+  transition: stroke-dashoffset 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .manifesto-dial .dial-ticks line {
   stroke: var(--muted);
@@ -384,6 +597,13 @@ body.home .manifesto.chapter {
 .mark-svg circle {
   fill: none;
 }
+.mark-svg__star {
+  transform-box: view-box;
+  /* The viewBox is centred on 0 0, and Chromium resolves this origin in user
+     units (50% 50% lands on the bottom-right corner, not the centre). */
+  transform-origin: 0 0;
+  transition: transform 0.7s cubic-bezier(0.3, 1.28, 0.45, 1);
+}
 .mark-svg__ghost line {
   stroke: #cfc3ae;
   stroke-width: 7.5;
@@ -393,6 +613,7 @@ body.home .manifesto.chapter {
   stroke-width: 12;
   stroke-dasharray: 1;
   stroke-dashoffset: calc(1 - var(--b, 0));
+  transition: stroke-dashoffset 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .mark-svg__ring {
   stroke: var(--ink);
@@ -405,28 +626,71 @@ body.home .manifesto.chapter {
   stroke-width: 0.8;
 }
 
+/* Meter: six 28px-tall tick buttons; passed and current clauses print in
+   vermilion and the current tick stands taller. */
 .manifesto-meter {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 0.32rem;
+  gap: 0.3rem;
   width: min(100%, 22rem);
+  margin-top: 0.1rem;
 }
-.manifesto-meter span {
+.manifesto-tick {
   position: relative;
-  height: 3px;
-  background: var(--rule);
-  overflow: hidden;
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
 }
-.manifesto-meter span::after {
+button.manifesto-tick {
+  cursor: pointer;
+}
+.manifesto-tick::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: var(--pop);
-  transform: scaleX(var(--b, 0));
-  transform-origin: left center;
+  inset-inline: 0;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  background: var(--rule);
+  transition: background-color 0.25s linear, height 0.25s cubic-bezier(0.2, 0.7, 0.2, 1),
+    margin-top 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-[dir="rtl"] .manifesto-meter span::after {
-  transform-origin: right center;
+.manifesto-tick.is-done::before {
+  background: var(--pop);
+}
+.manifesto-tick.is-active::before {
+  height: 5px;
+  margin-top: -2.5px;
+  background: var(--pop);
+}
+.manifesto.is-live .manifesto-tick.is-active::before {
+  animation: manifesto-tick 0.5s cubic-bezier(0.2, 1.3, 0.3, 1) both;
+}
+@keyframes manifesto-tick {
+  from {
+    transform: scaleX(0.25);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+button.manifesto-tick:hover::before {
+  background: var(--ink);
+}
+button.manifesto-tick.is-active:hover::before {
+  background: var(--pop);
+}
+button.manifesto-tick:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 .manifesto-readout {
   display: flex;
@@ -440,6 +704,19 @@ body.home .manifesto.chapter {
   display: inline-flex;
   align-items: baseline;
   gap: 0.4rem;
+}
+.manifesto.is-live .manifesto-readout__count b {
+  animation: manifesto-count 0.5s cubic-bezier(0.2, 1.2, 0.3, 1) both;
+}
+@keyframes manifesto-count {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) scale(1.12);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .manifesto-readout__count b {
   font-family: var(--font-display);
@@ -471,17 +748,31 @@ body.home .manifesto.chapter {
   font-size: 0.8rem;
   letter-spacing: 0;
 }
+.manifesto-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 
-/* Desktop: the stage pins for 2.4 viewports of reading, then scrolls away
-   into the vermilion catalog. */
+/* Desktop: the stage pins for six short bands (6 × 44px) and then hands
+   straight over to the vermilion catalog. */
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
   body.home .manifesto.chapter {
-    height: calc(100vh + 240vh);
+    --m-step: 44px;
+    height: calc(100vh + var(--m-step) * 6);
+    height: calc(100svh + var(--m-step) * 6);
   }
   .manifesto-pin {
     position: sticky;
     top: 0;
     height: 100vh;
+    height: 100svh;
     overflow: hidden;
   }
   .manifesto-frame {
@@ -489,8 +780,8 @@ body.home .manifesto.chapter {
   }
 }
 
-/* Tablet / phone: no pin. Copy first, then the dial as the payoff; the same
-   scroll progress lights the words and turns the mark. */
+/* Tablet / phone: no pin. The deck steps by its own controls; the copy comes
+   first and the dial sits right below it so tapping the mark is visible. */
 @media (max-width: 1023px) {
   .manifesto-frame {
     --mf-top: clamp(2.6rem, 7vh, 4.2rem);
@@ -501,15 +792,18 @@ body.home .manifesto.chapter {
   }
   .manifesto-body {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: clamp(1.6rem, 4.5vh, 2.6rem);
+    row-gap: clamp(1.2rem, 4vh, 2.2rem);
+  }
+  .manifesto-copy {
+    gap: 1.15rem;
   }
   .manifesto-line {
-    font-size: clamp(1.5rem, 6.4vw, 2.6rem);
-    line-height: 1.06;
+    font-size: clamp(1.9rem, 7.2vw, 3rem);
+    line-height: 1.04;
   }
   [dir="rtl"] .manifesto-line {
-    font-size: clamp(1.35rem, 5.8vw, 2.4rem);
-    line-height: 1.5;
+    font-size: clamp(1.55rem, 6.4vw, 2.6rem);
+    line-height: 1.42;
   }
   .manifesto-clause {
     grid-template-columns: 2rem minmax(0, 1fr);
@@ -517,9 +811,22 @@ body.home .manifesto.chapter {
   .manifesto-index {
     gap: 0.34rem;
     font-size: 0.58rem;
+    padding-top: 0.6em;
+  }
+  .manifesto-controls {
+    padding-inline-start: 2rem;
+  }
+  .manifesto-hint__wheel {
+    display: none;
+  }
+  .manifesto-hint__touch {
+    display: inline;
   }
   .mark-stage {
-    width: min(68vw, 22rem, 46vh);
+    width: min(62vw, 19rem, 40vh);
+  }
+  .manifesto-art {
+    gap: 0.45rem;
   }
 }
 
@@ -535,8 +842,8 @@ body.home .manifesto.chapter {
   }
 }
 
-/* Reduced motion: static broadsheet — no pin, every clause in ink, the mark
-   drawn complete as SVG (Manifesto.jsx does not mount the canvas). */
+/* Reduced motion: static broadsheet — no pin, all six clauses listed in ink,
+   complete SVG mark, no controls. Manifesto.jsx does not mount the canvas. */
 body.home .manifesto.chapter.is-reduced {
   height: auto;
 }
@@ -545,17 +852,45 @@ body.home .manifesto.chapter.is-reduced {
   height: auto;
   overflow: visible;
 }
-.manifesto.is-reduced .manifesto-line .w {
-  color: var(--ink);
+.manifesto.is-reduced .manifesto-copy {
+  gap: 0;
+}
+.manifesto.is-reduced .manifesto-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.2rem, 0.9vh, 0.6rem);
 }
 .manifesto.is-reduced .manifesto-clause {
-  border-bottom-color: var(--rule);
+  grid-area: auto;
+  opacity: 1;
+  transform: none;
+  transition: none;
+  pointer-events: auto;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  padding-bottom: clamp(0.2rem, 0.9vh, 0.6rem);
+  border-bottom: 1px solid var(--rule);
+}
+.manifesto.is-reduced .manifesto-clause::after {
+  display: none;
 }
 .manifesto.is-reduced .manifesto-index {
   color: var(--ink);
+  padding-top: 0.72em;
 }
 .manifesto.is-reduced .manifesto-index::before {
-  transform: scale(1);
+  background: var(--pop);
+}
+.manifesto.is-reduced .manifesto-line {
+  font-size: clamp(1.5rem, min(3.5vw, 5.3vh), 3.6rem);
+  line-height: 1.02;
+}
+[dir="rtl"] .manifesto.is-reduced .manifesto-line {
+  font-size: clamp(1.35rem, min(3.1vw, 4.6vh), 3.1rem);
+  line-height: 1.5;
+}
+.manifesto.is-reduced .mark-svg__star,
+.manifesto.is-reduced .mark-svg__lit line {
+  transition: none;
 }
 
 /* ---------- 06 · Install ring stage ---------- */
