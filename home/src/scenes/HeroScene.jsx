@@ -12,15 +12,17 @@ import { clamp01 } from "../hooks.js";
  * colours: 18 InstancedMesh draws (2 species × 3 colours × body + two wings),
  * no shadows, no floor, transparent canvas.
  *
- *   scroll   `progress` is the raw 0→1 hero progress from ScrollTrigger in
- *            Hero.jsx. sin(π·progress) is a bell: every bird leaves its slot
- *            in the top band along its own swoop toward the lens and across
- *            the full screen, holds, then settles back before the pin
- *            releases. The blend is a pure function of scroll, so scrolling
- *            up plays the whole move backwards.
+ *   scroll   `progress` is the raw 0→1 hero exit progress from ScrollTrigger in
+ *            Hero.jsx (the hero scrolls away in normal flow, no pin), written
+ *            every scroll frame. Positions are a pure function of progress:
+ *            sin(π·progress) lifts every bird out of its slot in the top band
+ *            along its own swoop toward the lens, then back home before the
+ *            hero has fully left. Nothing lags, so scrolling up retraces the
+ *            same frames.
  *   pointer  birds inside the cursor's radius orbit it, flap harder, and are
- *            carried by the cursor's wake.
- *   click    a primary click bursts birds radially out of that spot. */
+ *            carried by the cursor's wake (springy offset on top, not on scroll).
+ *   click    a primary click bursts birds radially out of that spot, then the
+ *            offset springs back. */
 const MODEL_URL = "assets/models/paper-swift.glb";
 const MAX_SLOT = 24; // instanced capacity per species × colour
 const LOOK_Y = 0.08;
@@ -31,6 +33,10 @@ const SY_LO = 0.075; // top row of the flock clears the 56px header bar
 const SY_HI = 0.34;
 const TOP_TAN = (0.5 - SY_LO) * 2 * ES; // upward tan limit that keeps the header clear
 const POINTER_Z = 0.35;
+const SPRING = 7.5; // reactive offsets (pointer / click) spring back to the scroll pose
+const DRAG = 2.4;
+const SCROLL_LEAN = 0.55; // how far a bird leans into its swoop velocity
+const FOLLOW = 8; // heading slerp rate
 
 const COLORS = [
   { key: "ink", color: "#16140e", roughness: 0.62, metalness: 0.04 },
@@ -71,6 +77,7 @@ const _pivotL = new THREE.Matrix4();
 const _pivotR = new THREE.Matrix4();
 const _ray = new THREE.Vector3();
 const _pl = new THREE.Vector3();
+const _v = new THREE.Vector3();
 
 /* Forward leans toward velocity only a little: enough to read as reaction,
  * but never so far that the bird turns head-on to the lens and loses its
@@ -185,8 +192,13 @@ function buildFlock(viewW, viewH) {
       order,
       rest,
       peak,
+      home: rest.clone(),
       pos: rest.clone(),
+      off: new THREE.Vector3(), // pointer / click displacement on top of the scroll pose
       vel: new THREE.Vector3(),
+      svx: 0,
+      svy: 0,
+      svz: 0,
       q: new THREE.Quaternion(),
       dir: new THREE.Vector3(1, (rnd() - 0.5) * 0.34, (rnd() - 0.5) * 0.7).normalize(),
       yaw: BASE_YAW + (rnd() - 0.5) * 0.42,
@@ -208,13 +220,6 @@ function buildFlock(viewW, viewH) {
     base,
     sepR: base * 2.7,
     ptrR: base * 9,
-    bounds: {
-      x: viewW * 0.64,
-      yLo: LOOK_Y - viewH * 0.52,
-      yHi: LOOK_Y + viewH * 0.6,
-      zLo: -depth * 1.35,
-      zHi: 3.1,
-    },
   };
 }
 
@@ -256,7 +261,7 @@ function Swarm({ progress, pointer, click, reduced, parts }) {
     if (dt <= 0) return;
     const t = state.clock.elapsedTime;
     const c = clock.current;
-    const { birds, counts, sepR, ptrR, bounds } = flockRef.current;
+    const { birds, counts, sepR, ptrR } = flockRef.current;
     const activeCount = birds.length;
     const cam = state.camera;
 
@@ -313,8 +318,12 @@ function Swarm({ progress, pointer, click, reduced, parts }) {
       }
     }
 
-    // Spring toward each bird's slot: rest → peak blended purely by scroll.
+    // Pass 1 — scroll pose. Home is a pure function of progress; only the
+    // reactive offset (pointer, click, separation) carries inertia, so the
+    // swoop itself is 1:1 with scroll and exact in reverse.
     const wob = 1 - 0.45 * b;
+    const leeway = ptrR * 1.15;
+    const leeway2 = leeway * leeway;
     for (let i = 0; i < activeCount; i += 1) {
       const bd = birds[i];
       const w = t * bd.drift;
@@ -324,12 +333,19 @@ function Swarm({ progress, pointer, click, reduced, parts }) {
         bd.rest.y + (bd.peak.y - bd.rest.y) * b + Math.sin(w * 0.57 + bd.phase * 1.7) * viewW * 0.012 * wob;
       const hz =
         bd.rest.z + (bd.peak.z - bd.rest.z) * b + Math.cos(w * 0.36 + bd.phase * 0.6) * viewW * 0.03 * wob;
-      bd.ax = (hx - bd.pos.x) * 4.2 - bd.vel.x * 2.7;
-      bd.ay = (hy - bd.pos.y) * 4.2 - bd.vel.y * 2.7;
-      bd.az = (hz - bd.pos.z) * 4.2 - bd.vel.z * 2.7;
+      // This frame's travel of the scroll pose: the heading leans into the
+      // swoop on the way down and turns back on rewind.
+      bd.svx = THREE.MathUtils.clamp((hx - bd.home.x) / dt, -9, 9);
+      bd.svy = THREE.MathUtils.clamp((hy - bd.home.y) / dt, -9, 9);
+      bd.svz = THREE.MathUtils.clamp((hz - bd.home.z) / dt, -9, 9);
+      bd.home.set(hx, hy, hz);
+      bd.ax = -SPRING * bd.off.x - DRAG * bd.vel.x;
+      bd.ay = -SPRING * bd.off.y - DRAG * bd.vel.y;
+      bd.az = -SPRING * bd.off.z - DRAG * bd.vel.z;
+      bd.pos.set(hx + bd.off.x, hy + bd.off.y, hz + bd.off.z);
     }
 
-    // Separation and light velocity alignment.
+    // Pass 2 — separation and light velocity alignment between neighbours.
     const alignR = sepR * 2.6;
     const alignR2 = alignR * alignR;
     for (let i = 0; i < activeCount; i += 1) {
@@ -361,13 +377,14 @@ function Swarm({ progress, pointer, click, reduced, parts }) {
       }
     }
 
-    // Pointer stir, integrate, then write body + two wing matrices per bird.
+    // Pass 3 — pointer stir, integrate the offset, write body + two wings.
     let near = 0;
-    const follow = 1 - Math.exp(-6 * dt);
+    const follow = 1 - Math.exp(-FOLLOW * dt);
     const boost = 1 + 0.24 * b;
     for (let i = 0; i < activeCount; i += 1) {
       const bd = birds[i];
       const p = bd.pos;
+      const o = bd.off;
       const v = bd.vel;
       if (c.ptr > 0.02) {
         const dx = p.x - ptrX;
@@ -389,37 +406,27 @@ function Swarm({ progress, pointer, click, reduced, parts }) {
       v.x += bd.ax * dt;
       v.y += bd.ay * dt;
       v.z += bd.az * dt;
-      p.x += v.x * dt;
-      p.y += v.y * dt;
-      p.z += v.z * dt;
-      if (p.x < -bounds.x) {
-        p.x = -bounds.x;
-        v.x = Math.max(0, v.x);
-      } else if (p.x > bounds.x) {
-        p.x = bounds.x;
-        v.x = Math.min(0, v.x);
+      o.x += v.x * dt;
+      o.y += v.y * dt;
+      o.z += v.z * dt;
+      // Clamp the offset length so a reaction never throws a bird off stage.
+      const l2 = o.x * o.x + o.y * o.y + o.z * o.z;
+      if (l2 > leeway2) {
+        const s = leeway / Math.sqrt(l2);
+        o.x *= s;
+        o.y *= s;
+        o.z *= s;
       }
-      if (p.y < bounds.yLo) {
-        p.y = bounds.yLo;
-        v.y = Math.max(0, v.y);
-      } else if (p.y > bounds.yHi) {
-        p.y = bounds.yHi;
-        v.y = Math.min(0, v.y);
-      }
-      if (p.z < bounds.zLo) {
-        p.z = bounds.zLo;
-        v.z = Math.max(0, v.z);
-      } else if (p.z > bounds.zHi) {
-        p.z = bounds.zHi;
-        v.z = Math.min(0, v.z);
-      }
+      p.set(bd.home.x + o.x, bd.home.y + o.y, bd.home.z + o.z);
       // Screen-space ceiling: at any depth, keep birds just below the header.
       const ceiling = LOOK_Y + TOP_TAN * (CAM_Z - p.z);
       if (p.y > ceiling) {
         p.y = ceiling;
+        o.y = p.y - bd.home.y;
         if (v.y > 0) v.y = 0;
       }
-      aimQuaternion(bd, v, t, _q);
+      _v.set(bd.svx * SCROLL_LEAN + v.x, bd.svy * SCROLL_LEAN + v.y, bd.svz * SCROLL_LEAN + v.z);
+      aimQuaternion(bd, _v, t, _q);
       bd.q.slerp(_q, follow);
       const flap =
         0.1 +

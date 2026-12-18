@@ -16,12 +16,12 @@ body.home .scroll-progress span {
 
 /* ---------- Hero flock stage + scroll choreography ----------
    The canvas covers the whole hero; the flock lives in the top band at rest
-   and the pointer / click unproject across the full section. On screens tall
-   enough the stage is pinned for 80svh: ScrollTrigger writes --split (the two
-   title lines fly off to opposite sides in 3D), --line-fade and --chrome-fade
-   straight from scroll position, so scrolling up is the exact same move in
-   reverse. The canvas reads the same progress and swoops the flock toward
-   the lens, then settles it back before the pin releases. */
+   and the pointer / click unproject across the full section. Nothing is
+   pinned: the hero scrolls away in normal flow from the first wheel tick, and
+   ScrollTrigger maps its 0→1 exit to --split (the two title lines fly off to
+   opposite sides in 3D), --line-fade and --chrome-fade, so scrolling up is the
+   exact same move in reverse. The canvas reads the same progress and swoops
+   the flock toward the lens and back before the hero has left. */
 body.home .hero {
   --split: 0;
   --line-fade: 1;
@@ -44,18 +44,6 @@ body.home .hero-canvas {
   -webkit-mask-image: none;
   mask-image: none;
 }
-@media (min-height: 620px) {
-  body.home .hero-stage {
-    height: calc(100svh + 80svh);
-  }
-  body.home .hero-stage > .hero {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-    min-height: 100svh;
-  }
-}
-
 /* Title flight: one line to each side, through the perspective of the h1. */
 body.home .hero-title {
   perspective: 900px;
@@ -174,24 +162,400 @@ html.has-js body.home [data-reveal].is-in {
   transform: none;
 }
 
-/* ---------- 01 · Manifesto 3D mark ---------- */
-body.home .manifesto-mark {
+/* ---------- 01 · Manifesto stage ----------
+   A print broadsheet pinned under the hero. The six clauses are read one by
+   one; the asterisk dial prints one blade per clause and turns 60° so the
+   finished blade lands under the registration notch — six clauses make one
+   full revolution. Manifesto.jsx writes --q, --arr and --b0..5 from scroll
+   position only, so scrolling back up retraces the same frames. */
+body.home .manifesto.chapter {
+  padding: 0;
+  border-top: 0;
+}
+.manifesto-pin {
+  position: relative;
+}
+.manifesto-frame {
+  --mf-top: calc(60px + clamp(0.9rem, 4.2vh, 2.6rem));
+  --mf-bottom: clamp(1.2rem, 3.6vh, 2.4rem);
+  position: relative;
+  width: min(100% - var(--gutter) * 2, var(--wrap));
+  margin-inline: auto;
+  padding-block: var(--mf-top) var(--mf-bottom);
+  display: flex;
+  flex-direction: column;
+}
+.manifesto-crop {
   position: absolute;
-  inset-inline-end: 0;
-  bottom: -1.4rem;
-  width: clamp(9rem, 17vw, 15rem);
-  height: clamp(7.6rem, 13.5vw, 11.6rem);
-  font-size: 0;
-  line-height: 0;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  border: 0 solid var(--rule-strong);
+}
+.manifesto-crop--tl,
+.manifesto-crop--tr {
+  top: calc(var(--mf-top) - 9px);
+  border-top-width: 1px;
+}
+.manifesto-crop--bl,
+.manifesto-crop--br {
+  bottom: calc(var(--mf-bottom) - 9px);
+  border-bottom-width: 1px;
+}
+.manifesto-crop--tl,
+.manifesto-crop--bl {
+  inset-inline-start: -9px;
+  border-inline-start-width: 1px;
+}
+.manifesto-crop--tr,
+.manifesto-crop--br {
+  inset-inline-end: -9px;
+  border-inline-end-width: 1px;
+}
+.manifesto-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: clamp(0.7rem, 1.7vh, 1rem);
+  border-bottom: 1px solid var(--rule-strong);
+  margin-bottom: clamp(1rem, 3.4vh, 2.2rem);
+}
+.manifesto-folio {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: end;
+}
+[dir="rtl"] .manifesto-folio {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: 0.74rem;
+  letter-spacing: 0;
+}
+
+.manifesto-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  align-items: center;
+  column-gap: clamp(1.5rem, 4vw, 4.5rem);
+}
+
+/* Copy: six numbered clauses with hairline rules; unread words sit in muted
+   ink (5.6:1 on paper), lit words in full ink. The active clause's rule and
+   index turn vermilion. */
+.manifesto-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.2rem, 0.9vh, 0.6rem);
+  min-width: 0;
+}
+.manifesto-clause {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: start;
+  padding-bottom: clamp(0.2rem, 0.9vh, 0.6rem);
+  border-bottom: 1px solid var(--rule);
+  transition: border-color 0.3s ease;
+}
+.manifesto-clause.is-active {
+  border-bottom-color: var(--pop);
+}
+.manifesto-index {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding-top: 0.72em;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 0.25s linear;
+}
+.manifesto-index::before {
+  content: "";
+  width: 0.42rem;
+  height: 0.42rem;
+  background: var(--pop);
+  transform: scale(0);
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.manifesto-clause.is-done .manifesto-index {
+  color: var(--ink);
+}
+.manifesto-clause.is-active .manifesto-index {
+  color: var(--pop-text);
+}
+.manifesto-clause.is-active .manifesto-index::before {
+  transform: scale(1);
+}
+.manifesto-line {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 640;
+  font-stretch: 88%;
+  font-size: clamp(1.5rem, min(3.5vw, 5.3vh), 3.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.018em;
+  text-transform: none;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.manifesto-line .w {
+  color: var(--muted);
+  transition: color 0.22s linear;
+}
+.manifesto-line .w.is-lit {
+  color: var(--ink);
+}
+[dir="rtl"] .manifesto-line {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-stretch: 100%;
+  font-weight: 600;
+  font-size: clamp(1.35rem, min(3.1vw, 4.6vh), 3.1rem);
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+
+/* Dial: outer rule, tick ring that turns with --q, registration notch at 12
+   o'clock, then the mark itself (R3F canvas or the SVG fallback). */
+.manifesto-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.7rem, 1.8vh, 1.15rem);
+  min-width: 0;
   pointer-events: none;
 }
-.stage-fill {
+.mark-stage {
+  position: relative;
+  flex: none;
+  width: min(100%, 36rem, 58vh, calc(100vh - 18rem));
+  aspect-ratio: 1 / 1;
+}
+.mark-stage canvas {
+  display: block;
+}
+.manifesto-dial,
+.mark-svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-}
-.stage-fill canvas,
-.cta-scene canvas {
   display: block;
+  pointer-events: none;
+}
+.manifesto-dial .dial-rule {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 0.4;
+}
+.manifesto-dial .dial-spin {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 0.7;
+  stroke-dasharray: 0.7 4.4;
+  /* Dash offset moves the dots along the circle like a turning ring; no
+     transform-origin maths needed in SVG. Two full circumferences per turn. */
+  stroke-dashoffset: calc(var(--q, 0) * -1143);
+}
+.manifesto-dial .dial-ticks line {
+  stroke: var(--muted);
+  stroke-width: 0.55;
+}
+.manifesto-dial .dial-ticks line:nth-child(5n + 1) {
+  stroke: var(--ink);
+  stroke-width: 0.85;
+}
+.manifesto-dial .dial-notch {
+  fill: var(--pop);
+}
+
+.mark-svg line,
+.mark-svg circle {
+  fill: none;
+}
+.mark-svg__ghost line {
+  stroke: #cfc3ae;
+  stroke-width: 7.5;
+}
+.mark-svg__lit line {
+  stroke: var(--pop);
+  stroke-width: 12;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--b, 0));
+}
+.mark-svg__ring {
+  stroke: var(--ink);
+  stroke-width: 5.2;
+  stroke-dasharray: 78 22;
+}
+.mark-svg .mark-svg__hub {
+  fill: #f3ecdf;
+  stroke: rgba(22, 20, 14, 0.35);
+  stroke-width: 0.8;
+}
+
+.manifesto-meter {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.32rem;
+  width: min(100%, 22rem);
+}
+.manifesto-meter span {
+  position: relative;
+  height: 3px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.manifesto-meter span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--pop);
+  transform: scaleX(var(--b, 0));
+  transform-origin: left center;
+}
+[dir="rtl"] .manifesto-meter span::after {
+  transform-origin: right center;
+}
+.manifesto-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(100%, 22rem);
+  font-family: var(--font-mono);
+}
+.manifesto-readout__count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.manifesto-readout__count b {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-stretch: 88%;
+  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.manifesto-readout__count span {
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.manifesto-readout__tag {
+  font-size: 0.64rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--pop-text);
+  text-align: end;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[dir="rtl"] .manifesto-readout__tag {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: 0.8rem;
+  letter-spacing: 0;
+}
+
+/* Desktop: the stage pins for 2.4 viewports of reading, then scrolls away
+   into the vermilion catalog. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  body.home .manifesto.chapter {
+    height: calc(100vh + 240vh);
+  }
+  .manifesto-pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .manifesto-frame {
+    height: 100%;
+  }
+}
+
+/* Tablet / phone: no pin. Copy first, then the dial as the payoff; the same
+   scroll progress lights the words and turns the mark. */
+@media (max-width: 1023px) {
+  .manifesto-frame {
+    --mf-top: clamp(2.6rem, 7vh, 4.2rem);
+    --mf-bottom: clamp(2.2rem, 6vh, 3.4rem);
+  }
+  .manifesto-crop {
+    display: none;
+  }
+  .manifesto-body {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: clamp(1.6rem, 4.5vh, 2.6rem);
+  }
+  .manifesto-line {
+    font-size: clamp(1.5rem, 6.4vw, 2.6rem);
+    line-height: 1.06;
+  }
+  [dir="rtl"] .manifesto-line {
+    font-size: clamp(1.35rem, 5.8vw, 2.4rem);
+    line-height: 1.5;
+  }
+  .manifesto-clause {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+  .manifesto-index {
+    gap: 0.34rem;
+    font-size: 0.58rem;
+  }
+  .mark-stage {
+    width: min(68vw, 22rem, 46vh);
+  }
+}
+
+@media (max-width: 620px) {
+  .manifesto-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+  .manifesto-folio {
+    text-align: start;
+    letter-spacing: 0.14em;
+  }
+}
+
+/* Reduced motion: static broadsheet — no pin, every clause in ink, the mark
+   drawn complete as SVG (Manifesto.jsx does not mount the canvas). */
+body.home .manifesto.chapter.is-reduced {
+  height: auto;
+}
+.manifesto.is-reduced .manifesto-pin {
+  position: relative;
+  height: auto;
+  overflow: visible;
+}
+.manifesto.is-reduced .manifesto-line .w {
+  color: var(--ink);
+}
+.manifesto.is-reduced .manifesto-clause {
+  border-bottom-color: var(--rule);
+}
+.manifesto.is-reduced .manifesto-index {
+  color: var(--ink);
+}
+.manifesto.is-reduced .manifesto-index::before {
+  transform: scale(1);
 }
 
 /* ---------- 06 · Install ring stage ---------- */
@@ -221,14 +585,6 @@ body.home .cta .chapter-inner {
 }
 /* ---------- Reduced motion: full static composition, no moving layers ---------- */
 @media (prefers-reduced-motion: reduce) {
-  body.home .hero-stage {
-    height: auto !important;
-  }
-  body.home .hero-stage > .hero {
-    position: relative !important;
-    height: auto !important;
-    min-height: 100svh !important;
-  }
   body.home .hero-line,
   body.home .hero-line--offset,
   [dir="rtl"] body.home .hero-line,
@@ -243,9 +599,6 @@ body.home .cta .chapter-inner {
   }
   body.home .hero-title {
     perspective: none;
-  }
-  body.home .hero.is-cleared .hero-inner {
-    visibility: visible;
   }
   html.has-js body.home [data-reveal] {
     opacity: 1 !important;

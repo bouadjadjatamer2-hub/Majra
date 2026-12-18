@@ -471,48 +471,6 @@ html:not(.has-js) .hero-line__in {
   color: var(--ink);
 }
 
-/* ---------- 01 · Manifesto ---------- */
-.manifesto .chapter-inner {
-  position: relative;
-  padding-inline-end: clamp(0px, 10vw, 9rem);
-}
-.manifesto-text {
-  margin: 0;
-  max-width: 26ch;
-  font-family: var(--font-display);
-  font-weight: 640;
-  font-stretch: 88%;
-  font-size: clamp(1.65rem, 3.5vw, 3.05rem);
-  line-height: 1.1;
-  letter-spacing: -0.015em;
-  text-transform: none;
-  color: var(--ink);
-}
-.manifesto-text .w {
-  color: var(--muted);
-  transition: color 0.25s linear;
-}
-.manifesto-text .w.is-lit {
-  color: var(--ink);
-}
-[dir="rtl"] .manifesto-text {
-  font-family: "IBM Plex Sans Arabic", var(--font-body);
-  font-stretch: 100%;
-  font-weight: 600;
-  line-height: 1.55;
-  text-align: start;
-}
-.manifesto-mark {
-  position: absolute;
-  inset-inline-end: 0;
-  bottom: -0.12em;
-  font-family: var(--font-display);
-  font-size: clamp(6rem, 13vw, 12rem);
-  line-height: 0.8;
-  color: var(--pop);
-  pointer-events: none;
-}
-
 /* ---------- 02 · Catalog (vermilion block) ---------- */
 body.home .apps {
   --ink: #fbf4e7;
@@ -1161,12 +1119,6 @@ body.home .facts.depth-card .fact {
   body.home .chapter {
     padding-block: clamp(3.4rem, 7vh, 5.4rem);
   }
-  .manifesto .chapter-inner {
-    padding-inline-end: 0;
-  }
-  .manifesto-mark {
-    display: none;
-  }
 }
 
 @media (max-width: 620px) {
@@ -1218,9 +1170,6 @@ body.home .facts.depth-card .fact {
   }
   .band__track {
     animation: none;
-  }
-  .manifesto-text .w {
-    color: var(--ink);
   }
   .step {
     opacity: 1;

@@ -1,57 +1,16 @@
 import { Suspense, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import * as THREE from "three";
+import ErrorBoundary from "../ErrorBoundary.jsx";
 import { useInView, useSectionProgress } from "../hooks.js";
 
-/* Two small R3F stages that keep the hero's print kit alive down the page:
- * a vermilion asterisk beside the manifesto and the vermilion ring + cream
- * slug behind the install block. Both are primitives, no extra assets. */
+/* 06 · Install ring — a vermilion arc, a cream slug and a cream tip that
+ * turn with scroll behind the install block. It is the last piece of the
+ * hero's print kit down the page. The Canvas sits inside an error boundary
+ * so a blocked or failed WebGL context can never take the page down; the
+ * copy simply stays on paper. */
 
-const INK = "#16140e";
 const POP = "#f03a0f";
 const CREAM = "#f7f1e4";
-
-function Asterisk({ progress, reduced }) {
-  const group = useRef(null);
-  const pose = useRef({ a: 0, b: 0 });
-
-  useFrame((state, delta) => {
-    const node = group.current;
-    if (!node) return;
-    if (reduced) {
-      node.rotation.set(0.28, -0.32, 0.18);
-      return;
-    }
-    const dt = Math.min(delta, 0.05);
-    const elapsed = state.clock.elapsedTime;
-    const p = Math.min(1, Math.max(0, progress.current));
-    const ease = 1 - Math.exp(-4 * dt);
-    pose.current.b += (p - pose.current.b) * ease;
-    pose.current.a += (elapsed - pose.current.a) * ease;
-    const q = pose.current.b;
-    const t = pose.current.a;
-    node.rotation.set(0.24 - q * 0.35, -0.38 + q * 1.75 + Math.sin(t * 0.3) * 0.08, 0.16 + q * 0.55);
-  });
-
-  return (
-    <group ref={group} rotation={[0.28, -0.32, 0.18]} scale={0.94}>
-      {[0, Math.PI / 3, (Math.PI * 2) / 3].map((angle) => (
-        <mesh key={angle} rotation-z={angle} castShadow={false}>
-          <boxGeometry args={[1.62, 0.21, 0.21]} />
-          <meshStandardMaterial color={POP} roughness={0.34} metalness={0} />
-        </mesh>
-      ))}
-      <mesh rotation={[Math.PI / 2.55, 0.2, 0]}>
-        <torusGeometry args={[0.93, 0.045, 18, 96, Math.PI * 1.56]} />
-        <meshStandardMaterial color={INK} roughness={0.44} metalness={0} />
-      </mesh>
-      <mesh>
-        <sphereGeometry args={[0.14, 24, 24]} />
-        <meshStandardMaterial color={CREAM} roughness={0.6} metalness={0} />
-      </mesh>
-    </group>
-  );
-}
 
 function RingAct({ progress, reduced }) {
   const group = useRef(null);
@@ -114,53 +73,27 @@ function Lights() {
   );
 }
 
-export function AsteriskScene({ progress, reduced, active }) {
-  return (
-    <Canvas
-      flat
-      dpr={[1, 2]}
-      gl={{ antialias: true, alpha: true }}
-      camera={{ fov: 30, near: 0.1, far: 30, position: [0, 0.25, 5.3] }}
-      frameloop={reduced ? "demand" : active ? "always" : "never"}
-    >
-      <Suspense fallback={null}>
-        <Lights />
-        <Asterisk progress={progress} reduced={reduced} />
-      </Suspense>
-    </Canvas>
-  );
-}
-
 export function CtaScene({ progress, reduced, active }) {
   return (
-    <Canvas
-      flat
-      dpr={[1, 2]}
-      gl={{ antialias: true, alpha: true }}
-      camera={{ fov: 33, near: 0.1, far: 30, position: [0.15, 0.1, 5.9] }}
-      frameloop={reduced ? "demand" : active ? "always" : "never"}
-    >
-      <Suspense fallback={null}>
-        <Lights />
-        <RingAct progress={progress} reduced={reduced} />
-      </Suspense>
-    </Canvas>
+    <ErrorBoundary fallback={null}>
+      <Canvas
+        flat
+        dpr={[1, 2]}
+        gl={{ antialias: true, alpha: true }}
+        camera={{ fov: 33, near: 0.1, far: 30, position: [0.15, 0.1, 5.9] }}
+        frameloop={reduced ? "demand" : active ? "always" : "never"}
+      >
+        <Suspense fallback={null}>
+          <Lights />
+          <RingAct progress={progress} reduced={reduced} />
+        </Suspense>
+      </Canvas>
+    </ErrorBoundary>
   );
 }
 
-/* DOM wrappers that measure their own scroll window. Kept separate from the
- * canvases so the Canvas never wraps a ref around itself. */
-export function ManifestoStage({ reduced }) {
-  const ref = useRef(null);
-  const progress = useSectionProgress(ref);
-  const active = useInView(ref);
-  return (
-    <div className="stage-fill" ref={ref}>
-      <AsteriskScene progress={progress} reduced={reduced} active={active} />
-    </div>
-  );
-}
-
+/* DOM wrapper that measures its own scroll window. Kept separate from the
+ * canvas so the Canvas never wraps a ref around itself. */
 export function CtaStage({ reduced }) {
   const ref = useRef(null);
   const progress = useSectionProgress(ref);

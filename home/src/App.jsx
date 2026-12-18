@@ -3,7 +3,8 @@ import Lenis from "lenis";
 import { LangContext, translate, useT } from "./lang.js";
 import { useReducedMotion } from "./hooks.js";
 import Hero from "./Hero.jsx";
-import { CtaStage, ManifestoStage } from "./scenes/Decor.jsx";
+import Manifesto from "./Manifesto.jsx";
+import { CtaStage } from "./scenes/Decor.jsx";
 
 const SECTION_IDS = ["manifesto", "apps", "standards", "how", "about", "download"];
 const RAIL = [
@@ -32,57 +33,6 @@ function DownloadIcon() {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
       <path d="M12 4v12m0 0 5-5m-5 5-5-5M5 20h14" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
-  );
-}
-
-/* Witness word by word as the manifesto crosses the reading line. */
-function Manifesto({ reduced }) {
-  const t = useT();
-  const text = t("home.manifesto");
-  const words = useMemo(() => text.split(/\s+/).filter(Boolean), [text]);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const spans = Array.from(el.querySelectorAll(".w"));
-    if (reduced) {
-      spans.forEach((span) => span.classList.add("is-lit"));
-      return;
-    }
-    let raf = 0;
-    const paint = () => {
-      raf = 0;
-      const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight;
-      // Starts lighting when the copy reaches ~82% of the viewport and finishes near ~58%.
-      const span = rect.height + vh * 0.28;
-      const progress = Math.min(1, Math.max(0, (vh * 0.84 - rect.top) / span));
-      const lit = Math.round(progress * spans.length);
-      spans.forEach((spanEl, index) => spanEl.classList.toggle("is-lit", index < lit));
-    };
-    const onScroll = () => {
-      if (!raf) raf = window.requestAnimationFrame(paint);
-    };
-    paint();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [words, reduced]);
-
-  return (
-    <p className="manifesto-text" ref={ref}>
-      {words.map((word, index) => (
-        <span key={index}>
-          {index > 0 ? " " : null}
-          <span className="w">{word}</span>
-        </span>
-      ))}
-    </p>
   );
 }
 
@@ -167,7 +117,7 @@ function Header({ lang, onToggleLang, menuOpen, setMenuOpen, stuck, firstNavRef,
   return (
     <header className={`site-header${stuck ? " is-stuck" : ""}`} id="top">
       <div className="header-inner">
-        <a className="brand" href="index.html" aria-label={t("brand.aria")}>
+        <a className="brand" href="index.html">
           <img src="assets/img/asraab-mark.svg" alt="" width="38" height="38" />
           <span className="brand-text">
             <strong>Asraab</strong> <span>{t("brand.sub")}</span>
@@ -186,7 +136,7 @@ function Header({ lang, onToggleLang, menuOpen, setMenuOpen, stuck, firstNavRef,
             className="lang-btn"
             id="langToggle"
             type="button"
-            aria-label={toggleLabel}
+            aria-label={`${toggleLabel} — ${lang === "ar" ? "EN" : "ع"}`}
             aria-pressed={lang === "ar"}
             onClick={onToggleLang}
           >
@@ -265,7 +215,7 @@ export default function App() {
   /* ---------- Smooth scroll (Lenis), skipped for reduced motion ---------- */
   useEffect(() => {
     if (reduced) return undefined;
-    const lenis = new Lenis({ duration: 1.05, smoothWheel: true, wheelMultiplier: 1, touchMultiplier: 1.5 });
+    const lenis = new Lenis({ duration: 0.85, smoothWheel: true, wheelMultiplier: 1, touchMultiplier: 1.5 });
     lenisRef.current = lenis;
     let raf = 0;
     const loop = (time) => {
@@ -400,19 +350,7 @@ export default function App() {
         <Hero reduced={reduced} />
 
         {/* ================= 01 · MANIFESTO ================= */}
-        <section className="chapter manifesto" id="manifesto">
-          <div className="chapter-inner">
-            <header className="chapter-head">
-              <span className="kicker" data-reveal>
-                {t("home.manifestoKicker")}
-              </span>
-            </header>
-            <Manifesto reduced={reduced} />
-            <span className="manifesto-mark" aria-hidden="true">
-              <ManifestoStage reduced={reduced} />
-            </span>
-          </div>
-        </section>
+        <Manifesto reduced={reduced} />
 
         {/* ================= 02 · APPS ================= */}
         <section className="chapter apps" id="apps">
@@ -616,7 +554,7 @@ export default function App() {
         <div className="wrap">
           <div className="footer-grid">
             <div className="footer-brand">
-              <a className="brand" href="index.html" aria-label={t("brand.aria")}>
+              <a className="brand" href="index.html">
                 <img src="assets/img/asraab-mark.svg" alt="" width="38" height="38" />
                 <span className="brand-text">
                   <strong>Asraab</strong> <span>{t("brand.sub")}</span>

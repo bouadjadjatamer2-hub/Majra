@@ -26,13 +26,16 @@ export default function Hero({ reduced }) {
   const active = useInView(stageRef, "80px 0px");
   const [failed, setFailed] = useState(false);
 
-  /* Scroll choreography. The stage stays pinned for 80svh; onUpdate maps raw
-   * progress p (0..1) straight to CSS vars, with no easing over time, so
-   * scrolling up retraces the same frames backwards:
+  /* Scroll choreography. The hero is not pinned: the stage is exactly the
+   * hero, and ScrollTrigger tracks it from the top of the page until it has
+   * scrolled fully out. onUpdate maps raw progress p (0..1) straight to CSS
+   * vars, with no easing over time, so scrolling up retraces the same frames
+   * and the next section starts rising from the first wheel tick:
    *   --split       0→1  the two title lines fly off to opposite sides in 3D
-   *   --line-fade   1→0  titles dissolve as they reach the screen edges (zero by p ≈ 0.75)
+   *   --line-fade   1→0  titles dissolve as they fly out
    *   --chrome-fade 1→0  eyebrow, key and foot copy clear first
-   * The canvas reads p from `progress` and plays the swarm's own bell. */
+   * The canvas reads the same p and plays the swarm's swoop as a pure function
+   * of scroll, back at rest by the time the hero has left. */
   useEffect(() => {
     const el = sectionRef.current;
     if (reduced) {
@@ -49,12 +52,13 @@ export default function Hero({ reduced }) {
     const apply = (p) => {
       progress.current = p;
       if (!el) return;
-      const split = smooth(0.02, 0.8, p);
+      const split = smooth(0.0, 0.55, p);
+      const fade = 1 - smooth(0.42, 0.85, split);
       el.style.setProperty("--split", split.toFixed(4));
-      el.style.setProperty("--line-fade", (1 - smooth(0.58, 0.98, split)).toFixed(4));
-      el.style.setProperty("--chrome-fade", (1 - smooth(0.03, 0.34, p)).toFixed(4));
+      el.style.setProperty("--line-fade", fade.toFixed(4));
+      el.style.setProperty("--chrome-fade", (1 - smooth(0.0, 0.22, p)).toFixed(4));
       // Once every line has faded, take the copy out of the tab order too.
-      const gone = p > 0.76;
+      const gone = fade <= 0.001;
       if (gone !== cleared.current) {
         cleared.current = gone;
         el.classList.toggle("is-cleared", gone);
@@ -64,7 +68,7 @@ export default function Hero({ reduced }) {
     const trigger = ScrollTrigger.create({
       trigger: stageRef.current,
       start: "top top",
-      end: "bottom bottom",
+      end: "bottom top",
       onUpdate: (self) => apply(self.progress),
       onRefresh: (self) => apply(self.progress),
     });
