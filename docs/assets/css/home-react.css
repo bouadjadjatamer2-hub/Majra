@@ -253,7 +253,7 @@ body.home .manifesto.chapter {
 }
 .manifesto-folio {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.64rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted);
@@ -270,15 +270,19 @@ body.home .manifesto.chapter {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  align-items: center;
+  align-items: stretch;
   column-gap: clamp(1.5rem, 4vw, 4.5rem);
 }
 .manifesto-copy {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: clamp(1rem, 3.4vh, 2rem);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: clamp(1rem, 2.6vh, 1.8rem);
   min-width: 0;
+  height: 100%;
+}
+.manifesto-list {
+  align-self: center;
 }
 
 /* The six clauses share one grid cell so only the active clause shows and
@@ -292,6 +296,7 @@ body.home .manifesto.chapter {
 }
 .manifesto-clause {
   grid-area: 1 / 1;
+  align-self: start;
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr);
   align-items: start;
@@ -345,7 +350,7 @@ body.home .manifesto.chapter {
   gap: 0.42rem;
   padding-top: 0.8em;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.66rem;
   letter-spacing: 0.14em;
   color: var(--pop-text);
   white-space: nowrap;
@@ -382,7 +387,7 @@ body.home .manifesto.chapter {
   font-family: var(--font-display);
   font-weight: 650;
   font-stretch: 88%;
-  font-size: clamp(2.1rem, min(4.7vw, 7.2vh), 4.7rem);
+  font-size: clamp(2.25rem, min(5.1vw, 7.7vh), 5.2rem);
   line-height: 1;
   letter-spacing: -0.02em;
   text-transform: none;
@@ -474,11 +479,11 @@ body.home .manifesto.chapter {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 2.65rem;
+  height: 2.65rem;
   padding: 0;
   border: 1px solid var(--rule-strong);
-  border-radius: 0;
+  border-radius: 50%;
   background: transparent;
   color: var(--ink);
   cursor: pointer;
@@ -505,7 +510,7 @@ body.home .manifesto.chapter {
   margin: 0;
   margin-inline-start: 0.4rem;
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.64rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
@@ -533,7 +538,7 @@ body.home .manifesto.chapter {
 .mark-stage {
   position: relative;
   flex: none;
-  width: min(100%, 34rem, 56vh, calc(100vh - 18rem));
+  width: min(100%, 31rem, 54vh, calc(100vh - 19rem));
   aspect-ratio: 1 / 1;
 }
 .mark-hit {
@@ -606,18 +611,18 @@ body.home .manifesto.chapter {
 }
 .mark-svg__ghost line {
   stroke: #cfc3ae;
-  stroke-width: 7.5;
+  stroke-width: 5.2;
 }
 .mark-svg__lit line {
   stroke: var(--pop);
-  stroke-width: 12;
+  stroke-width: 8.4;
   stroke-dasharray: 1;
   stroke-dashoffset: calc(1 - var(--b, 0));
   transition: stroke-dashoffset 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .mark-svg__ring {
   stroke: var(--ink);
-  stroke-width: 5.2;
+  stroke-width: 3.4;
   stroke-dasharray: 78 22;
 }
 .mark-svg .mark-svg__hub {
@@ -734,7 +739,7 @@ button.manifesto-tick:focus-visible {
   color: var(--muted);
 }
 .manifesto-readout__tag {
-  font-size: 0.64rem;
+  font-size: 0.67rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--pop-text);
@@ -901,21 +906,22 @@ body.home .cta .chapter-inner {
 .cta-scene {
   position: absolute;
   inset-block: 0;
-  inset-inline-end: 0;
-  width: min(56%, 47rem);
+  inset-inline-end: -3%;
+  width: min(34%, 30rem);
   height: 100%;
   z-index: 0;
+  opacity: 0.9;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 82%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 82%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
 }
 
 /* ---------- Narrow ---------- */
 @media (max-width: 900px) {
   body.home .cta-scene {
-    inset-inline-end: -14%;
-    width: 86%;
-    opacity: 0.5;
+    inset-inline-end: -28%;
+    width: 54%;
+    opacity: 0.26;
   }
 }
 /* ---------- Reduced motion: full static composition, no moving layers ---------- */

@@ -47,6 +47,16 @@ body.home {
   -webkit-font-smoothing: antialiased;
 }
 
+/* site.css paints warm/jade/violet glows behind every page. On the paper
+   home they read as green and cream blotches, so the stock stays flat and
+   the grain layer does the only texturing. */
+body.home::before {
+  background: var(--paper);
+}
+body.home::after {
+  opacity: 0;
+}
+
 body.home ::selection {
   background: var(--ink);
   color: var(--paper);
@@ -103,7 +113,7 @@ body.home .nav {
 }
 body.home .nav a {
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.66rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
@@ -136,6 +146,11 @@ body.home .lang-btn:hover {
 body.home .header-cta {
   display: none;
 }
+body.home .menu-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 0;
+}
 body.home .menu-btn span,
 body.home .menu-btn::before,
 body.home .menu-btn::after {
@@ -149,25 +164,78 @@ body.home .site-footer {
 body.home .site-footer a {
   color: var(--ink);
 }
+/* The shared rail is a dark floating pill. On home it becomes a small paper
+   folio tab in the outer margin: stamped 01–06, legible on paper, vermilion
+   and ink sections alike, with the chapter name on hover/focus. */
 body.home .chapters {
+  counter-reset: chapter;
+  inset-inline-end: 0.25rem;
   z-index: 90;
-}
-body.home .chapters__link {
-  color: var(--muted);
-}
-body.home .chapters__link:hover {
-  color: var(--ink);
-}
-body.home .chapters__link.is-active {
-  color: var(--pop-text);
-}
-body.home .chapters__link.is-active .chapters__dot {
-  box-shadow: 0 0 0 4px rgba(240, 58, 15, 0.16);
+  gap: 0.06rem;
+  padding: 0.24rem 0.16rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 body.home .chapters:hover,
 body.home .chapters:focus-within {
-  background: rgba(247, 241, 230, 0.9);
-  box-shadow: 0 18px 50px -30px rgba(22, 20, 14, 0.6), inset 0 0 0 1px var(--rule);
+  background: var(--paper);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body.home .chapters__link {
+  position: relative;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.2rem;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.55rem;
+  letter-spacing: 0.06em;
+}
+body.home .chapters__link::before {
+  counter-increment: chapter;
+  content: "0" counter(chapter);
+  opacity: 0.82;
+}
+body.home .chapters__dot {
+  display: none;
+}
+body.home .chapters__link:hover {
+  color: var(--ink);
+  background: rgba(22, 20, 14, 0.06);
+}
+body.home .chapters__link.is-active {
+  color: var(--paper);
+  background: var(--ink);
+}
+body.home .chapters__label {
+  position: absolute;
+  inset-inline-end: calc(100% + 0.5rem);
+  max-width: 30ch;
+  padding: 0.2rem 0.45rem;
+  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  color: var(--ink);
+  font-size: 0.6rem;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+/* site.css opens every label when the rail is hovered. On home only the
+   hovered/focused chapter should name itself, over whatever section is below. */
+body.home .chapters:hover .chapters__label {
+  opacity: 0;
+  transform: translateX(6px);
+}
+body.home .chapters__link:hover .chapters__label,
+body.home .chapters__link:focus-visible .chapters__label {
+  opacity: 1;
+  transform: none;
 }
 
 /* ---------- Sections ---------- */
@@ -194,7 +262,7 @@ body.home .chapter {
   align-items: center;
   gap: 0.7rem;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: 0.68rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--pop-text);
@@ -301,7 +369,7 @@ body.home .hero {
   gap: 0.6rem;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: 0.68rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--ink);
@@ -318,7 +386,7 @@ body.home .hero {
   max-width: 25ch;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.68rem;
   line-height: 1.65;
   letter-spacing: 0.02em;
   color: var(--muted);
@@ -386,7 +454,7 @@ html:not(.has-js) .hero-line__in {
   justify-content: flex-end;
   gap: 0.6rem;
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.66rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted);
@@ -466,7 +534,7 @@ html:not(.has-js) .hero-line__in {
 }
 .hero-meta dt {
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: 0.62rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--muted);
@@ -474,7 +542,7 @@ html:not(.has-js) .hero-line__in {
 .hero-meta dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   color: var(--ink);
 }
 
@@ -562,16 +630,16 @@ body.home .apps .apps-note {
   grid-area: meta;
   justify-self: end;
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.65rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-soft);
   text-align: end;
-  transition: opacity 0.25s ease;
+  transition: color 0.25s ease;
 }
 .app-row a:hover .app-row__meta,
 .app-row a:focus-visible .app-row__meta {
-  opacity: 0;
+  color: var(--ink);
 }
 .app-row__arrow {
   grid-area: arrow;
@@ -592,13 +660,17 @@ body.home .apps .apps-note {
 .app-row__shot {
   position: absolute;
   top: 50%;
-  inset-inline-end: clamp(3.6rem, 6vw, 5.2rem);
-  width: clamp(10rem, 21vw, 19rem);
+  /* Park the proof before the meta column so the version line never has to
+     disappear to make room for it. */
+  inset-inline-end: calc(2.8rem + clamp(9rem, 18vw, 15rem) + clamp(2rem, 4.8vw, 4.4rem) + 0.8rem);
+  width: clamp(9rem, 18vw, 17rem);
   aspect-ratio: 16 / 10;
+  padding: 5px;
   translate: 0 -50%;
-  transform: rotate(2.2deg);
-  border: 1px solid rgba(251, 244, 231, 0.5);
-  box-shadow: 0 26px 50px -28px rgba(22, 20, 14, 0.65);
+  transform: rotate(-0.8deg);
+  border: 1px solid var(--ink);
+  background: #f7f0e2;
+  box-shadow: 8px 8px 0 rgba(22, 20, 14, 0.26);
   overflow: hidden;
   opacity: 0;
   transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -621,7 +693,7 @@ body.home .apps .apps-note {
 .app-row a:hover .app-row__shot,
 .app-row a:focus-visible .app-row__shot {
   opacity: 1;
-  transform: rotate(-1.2deg) scale(1.02);
+  transform: rotate(0.4deg) scale(1.02);
 }
 .app-row a:hover .app-row__arrow,
 .app-row a:focus-visible .app-row__arrow {
@@ -636,7 +708,7 @@ body.home .apps .apps-note {
   margin: 1.5rem 0 0;
   max-width: 62ch;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.66rem;
   line-height: 1.7;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -669,7 +741,7 @@ body.home .apps .apps-note {
   font-size: clamp(2rem, 3.6vw, 3.1rem);
   line-height: 0.9;
   color: transparent;
-  -webkit-text-stroke: 1px var(--rule-strong);
+  -webkit-text-stroke: 1.25px rgba(22, 20, 14, 0.5);
   transition: color 0.3s ease, -webkit-text-stroke-color 0.3s ease;
 }
 .ledger-row:hover .ledger-row__num {
@@ -757,10 +829,14 @@ body.home .apps .apps-note {
 }
 .step {
   position: relative;
-  padding: clamp(2.3rem, 4vw, 3rem) clamp(1.1rem, 2.2vw, 1.9rem) clamp(1.6rem, 3vw, 2.4rem) 0;
+  padding: clamp(2.3rem, 4vw, 3rem) clamp(1.1rem, 2.2vw, 1.9rem) clamp(1.6rem, 3vw, 2.4rem);
   border-inline-end: 1px solid var(--rule);
 }
+.step:first-child {
+  padding-inline-start: 0;
+}
 .step:last-child {
+  padding-inline-end: 0;
   border-inline-end: 0;
 }
 .step::before {
@@ -768,7 +844,7 @@ body.home .apps .apps-note {
   content: "0" counter(step);
   position: absolute;
   top: clamp(0.8rem, 1.6vw, 1.15rem);
-  inset-inline-start: 0;
+  inset-inline-start: clamp(1.1rem, 2.2vw, 1.9rem);
   padding: 0;
   background: none;
   font-family: var(--font-mono);
@@ -788,6 +864,9 @@ body.home .apps .apps-note {
 }
 .step.is-active::after {
   width: 100%;
+}
+.step.is-active::before {
+  color: var(--pop);
 }
 .step h3 {
   margin: 0 0 0.55rem;
@@ -811,14 +890,25 @@ body.home .apps .apps-note {
   line-height: 1.7;
   color: var(--muted);
 }
-.how-aside .kicker {
+.how-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: clamp(1.2rem, 3vw, 3rem);
+  margin-bottom: clamp(1.8rem, 4vh, 2.8rem);
+}
+.how-head__title {
+  min-width: 0;
+}
+.how-head .kicker {
   display: inline-flex;
 }
 .how-count {
-  margin: 1.6rem 0 0;
+  margin: 0 0 0.25rem;
   display: flex;
   align-items: baseline;
   gap: 0.3rem;
+  flex: none;
   font-family: var(--font-display);
   font-weight: 800;
   font-stretch: 76%;
@@ -831,12 +921,6 @@ body.home .apps .apps-note {
 .how-count__total {
   font-size: 0.9rem;
   color: var(--muted);
-}
-.how-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr);
-  gap: clamp(1.6rem, 4vw, 4rem);
-  align-items: start;
 }
 
 /* ---------- 05 · About ---------- */
@@ -897,7 +981,7 @@ body.home .btn-primary:hover {
 }
 .fact dt {
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: 0.64rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted);
@@ -917,7 +1001,7 @@ body.home .btn-primary:hover {
   font-family: var(--font-mono);
   font-weight: 400;
   font-stretch: 100%;
-  font-size: 0.58rem;
+  font-size: 0.62rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
@@ -948,6 +1032,9 @@ body.home .cta .kicker {
   text-transform: uppercase;
   color: var(--paper);
 }
+.cta-title > span {
+  max-width: 76%;
+}
 .cta-title svg {
   flex: none;
   width: clamp(2.6rem, 5.5vw, 4.6rem);
@@ -973,13 +1060,17 @@ body.home .cta .kicker {
   line-height: 1.2;
 }
 .cta-foot {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) auto;
-  gap: clamp(1.6rem, 4vw, 4rem);
-  align-items: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(1.1rem, 2.6vh, 1.7rem);
+  max-width: min(100%, 64ch);
   margin-top: clamp(1.8rem, 4vh, 3rem);
   padding-top: clamp(1.4rem, 3vh, 2rem);
   border-top: 1px solid rgba(247, 240, 226, 0.28);
+}
+.cta-foot .btn-row {
+  margin-top: 0;
 }
 .cta-foot p {
   margin: 0;
@@ -1008,11 +1099,12 @@ body.home .cta .btn-ghost:hover {
 }
 .cta-note {
   margin: 1.2rem 0 0;
+  max-width: 64ch;
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.66rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(247, 240, 226, 0.55);
+  color: rgba(247, 240, 226, 0.72);
 }
 
 /* ---------- Footer ---------- */
@@ -1021,7 +1113,7 @@ body.home .site-footer .footer-grid {
 }
 body.home .footer-grid h3 {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.64rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1101,24 +1193,35 @@ body.home .facts.depth-card .fact {
   .hero-key {
     justify-content: flex-start;
   }
-  .how-grid,
   body.home .split {
     grid-template-columns: minmax(0, 1fr);
   }
+  .how-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.9rem;
+  }
   .how-count {
-    display: none;
+    margin: 0;
+  }
+  .how-count__num {
+    font-size: 2rem;
+  }
+  .how-count__total {
+    font-size: 0.8rem;
   }
   .steps {
     grid-template-columns: minmax(0, 1fr);
     border-top: 0;
   }
   .step {
-    padding-inline-end: 0;
+    padding-inline: 0;
     border-inline-end: 0;
     border-top: 1px solid var(--rule);
   }
   .step::before {
     top: -1px;
+    inset-inline-start: 0;
   }
   .cta-foot {
     grid-template-columns: minmax(0, 1fr);
@@ -1142,7 +1245,7 @@ body.home .facts.depth-card .fact {
     padding-inline-end: 0;
   }
   .hero-key {
-    font-size: 0.54rem;
+    font-size: 0.6rem;
   }
   .hero-lede {
     font-size: 0.9rem;

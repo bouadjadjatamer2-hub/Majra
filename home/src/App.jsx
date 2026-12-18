@@ -65,22 +65,28 @@ function HowSteps() {
   }, []);
 
   return (
-    <div className="chapter-inner how-grid">
-      <div className="how-aside">
-        <span className="kicker" data-reveal>
-          {t("how.kicker")}
-        </span>
-        <h2 className="h2" data-reveal>
-          {t("how.title")}
-        </h2>
+    <div className="chapter-inner how-board">
+      <header className="chapter-head how-head">
+        <div className="how-head__title">
+          <span className="kicker" data-reveal>
+            {t("how.kicker")}
+          </span>
+          <h2 className="h2" data-reveal>
+            {t("how.title")}
+          </h2>
+        </div>
         <p className="how-count" aria-hidden="true">
           <span className="how-count__num">{String(active + 1).padStart(2, "0")}</span>
           <span className="how-count__total">/ 03</span>
         </p>
-      </div>
+      </header>
       <ol className="steps" ref={listRef}>
         {steps.map(([title, body], index) => (
-          <li key={title} className={`step${active === index ? " is-active" : ""}`}>
+          <li
+            key={title}
+            className={`step${active === index ? " is-active" : ""}`}
+            onPointerEnter={() => setActive(index)}
+          >
             <h3>{t(title)}</h3>
             <p>{t(body)}</p>
           </li>
@@ -245,7 +251,7 @@ export default function App() {
       }
       if (!target) return;
       event.preventDefault();
-      const offset = -68;
+      const offset = -60;
       const lenis = lenisRef.current;
       if (lenis) {
         lenis.scrollTo(target, { offset, duration: 1.15 });
@@ -273,7 +279,7 @@ export default function App() {
     }
     if (!target) return undefined;
     const jump = () => {
-      const top = target.getBoundingClientRect().top + window.scrollY - 68;
+      const top = target.getBoundingClientRect().top + window.scrollY - 60;
       const lenis = lenisRef.current;
       if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
       else window.scrollTo(0, Math.max(0, top));

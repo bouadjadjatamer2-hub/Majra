@@ -74,7 +74,7 @@ function MarkSvg({ complete = false, turn = 0, lit = 0 }) {
         </g>
         <circle className="mark-svg__ring" r="51.4" pathLength="100" transform="rotate(43)" />
       </g>
-      <circle className="mark-svg__hub" r="9.3" />
+      <circle className="mark-svg__hub" r="7.6" />
     </svg>
   );
 }

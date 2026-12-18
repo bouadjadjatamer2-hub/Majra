@@ -81,9 +81,9 @@ function MarkRig({ state, pointer }) {
 
   const geometry = useMemo(
     () => ({
-      ghost: makeBlade(0.08, 0.04, 0.008),
-      blade: makeBlade(0.17, 0.085, 0.016),
-      ring: new THREE.TorusGeometry(0.8, 0.04, 20, 128, Math.PI * 1.56),
+      ghost: makeBlade(0.06, 0.026, 0.005),
+      blade: makeBlade(0.115, 0.05, 0.009),
+      ring: new THREE.TorusGeometry(0.84, 0.022, 20, 128, Math.PI * 1.56),
     }),
     []
   );
@@ -169,7 +169,7 @@ function MarkRig({ state, pointer }) {
               position={[0, 0, 0.018]}
               visible={false}
             >
-              <meshStandardMaterial color={POP} roughness={0.44} metalness={0.02} />
+              <meshStandardMaterial color={POP} roughness={0.5} metalness={0.02} />
             </mesh>
           </group>
         ))}
@@ -177,7 +177,7 @@ function MarkRig({ state, pointer }) {
           <meshStandardMaterial color={INK} roughness={0.46} metalness={0.04} />
         </mesh>
         <mesh position={[0, 0, 0.1]}>
-          <sphereGeometry args={[0.145, 32, 32]} />
+          <sphereGeometry args={[0.105, 32, 32]} />
           <meshStandardMaterial color={CREAM} roughness={0.6} metalness={0} />
         </mesh>
       </group>
