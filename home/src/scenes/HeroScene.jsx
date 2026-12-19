@@ -4,6 +4,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import * as THREE from "three";
 import { clamp01 } from "../hooks.js";
+import Scraps from "./Scraps.jsx";
 
 /* Hero stage 01 — Paper Swarm.
  *
@@ -38,10 +39,12 @@ const DRAG = 2.4;
 const SCROLL_LEAN = 0.55; // how far a bird leans into its swoop velocity
 const FOLLOW = 8; // heading slerp rate
 
+/* Night-edition palette: the hero sits on ink, so the flock reads as paper
+ * cream, vermilion, and warm smoke instead of dark ink. */
 const COLORS = [
-  { key: "ink", color: "#16140e", roughness: 0.62, metalness: 0.04 },
-  { key: "pop", color: "#f03a0f", roughness: 0.46, metalness: 0.02 },
   { key: "cream", color: "#efe7d9", roughness: 0.66, metalness: 0.0 },
+  { key: "pop", color: "#f03a0f", roughness: 0.46, metalness: 0.02 },
+  { key: "smoke", color: "#9a9080", roughness: 0.72, metalness: 0.0 },
 ];
 
 const SPECIES = [
@@ -165,14 +168,14 @@ function buildFlock(viewW, viewH) {
   for (let i = 0; i < count; i += 1) {
     const kind = i % 2;
     const mod = i % 9;
-    // 2/9 vermilion, 2/9 paper, 5/9 ink — interleaved so every slot is mixed.
+    // 5/9 paper cream, 2/9 vermilion, 2/9 warm smoke — interleaved across slots.
     const tint = mod === 1 || mod === 5 ? 1 : mod === 3 || mod === 8 ? 2 : 0;
     const order = counts[kind * 3 + tint];
     counts[kind * 3 + tint] += 1;
     const { sx, sy } = slots[i];
     const u = (sx - 0.5) * 2;
     const v = (sy - SY_LO) / (SY_HI - SY_LO);
-    // Depth: vermilion leans near, paper leans far, ink fills between.
+    // Depth: vermilion leans near, smoke leans far, paper fills between.
     let z = (rnd() * 2 - 1) * depth + (tint === 1 ? depth * 0.35 : tint === 2 ? -depth * 0.3 : 0);
     z = THREE.MathUtils.clamp(z, -depth * 1.2, depth * 1.2);
     // Screen fractions are projected back to each bird's own depth so the
@@ -540,6 +543,7 @@ export default function HeroScene({ progress, pointer, click, reduced, active })
       <Suspense fallback={null}>
         <Flock progress={progress} pointer={pointer} click={click} reduced={reduced} />
       </Suspense>
+      <Scraps progress={progress} pointer={pointer} reduced={reduced} />
     </Canvas>
   );
 }

@@ -89,6 +89,14 @@ export default function Manifesto({ reduced, onSeek }) {
     const list = t("home.manifestoBlades");
     return Array.isArray(list) && list.length === BLADES ? list : clauses.map(() => "");
   }, [t, clauses]);
+  const leads = useMemo(() => {
+    const list = t("manifesto.leads");
+    return Array.isArray(list) && list.length ? list : [t("standards.title")];
+  }, [t]);
+  const bodies = useMemo(() => {
+    const list = t("manifesto.bodies");
+    return Array.isArray(list) && list.length === clauses.length ? list : clauses;
+  }, [t, clauses]);
 
   const sectionRef = useRef(null);
   const pinRef = useRef(null);
@@ -281,6 +289,14 @@ export default function Manifesto({ reduced, onSeek }) {
 
           <div className="manifesto-body">
             <div className="manifesto-copy">
+              <h2 className="manifesto-leads">
+                {leads.map((line, li) => (
+                  <span key={li} className={li === leads.length - 1 ? "is-pop" : undefined}>
+                    {line}
+                  </span>
+                ))}
+              </h2>
+              <span className="manifesto-rule" aria-hidden="true" />
               <ol className="manifesto-list">
                 {clauses.map((clause, ci) => {
                   const on = reduced || ci === active;
@@ -293,19 +309,22 @@ export default function Manifesto({ reduced, onSeek }) {
                       <span className="manifesto-index" aria-hidden="true">
                         {pad(ci + 1)}
                       </span>
-                      <p className="manifesto-line">
-                        {clause
-                          .split(/\s+/)
-                          .filter(Boolean)
-                          .map((word, wi) => (
-                            <span key={wi}>
-                              {wi > 0 ? " " : null}
-                              <span className="w" style={{ "--wi": wi }}>
-                                {word}
+                      <div className="manifesto-clause__body">
+                        {blades[ci] ? <h3 className="manifesto-title">{blades[ci]}</h3> : null}
+                        <p className="manifesto-line">
+                          {bodies[ci]
+                            .split(/\s+/)
+                            .filter(Boolean)
+                            .map((word, wi) => (
+                              <span key={wi}>
+                                {wi > 0 ? " " : null}
+                                <span className="w" style={{ "--wi": wi }}>
+                                  {word}
+                                </span>
                               </span>
-                            </span>
-                          ))}
-                      </p>
+                            ))}
+                        </p>
+                      </div>
                     </li>
                   );
                 })}
@@ -333,7 +352,7 @@ export default function Manifesto({ reduced, onSeek }) {
                   </button>
                   <button
                     type="button"
-                    className="manifesto-nav"
+                    className="manifesto-nav manifesto-nav--next"
                     onClick={() => goTo(active + 1)}
                     disabled={active === BLADES - 1}
                     aria-label={t("home.manifestoNext")}
@@ -379,6 +398,12 @@ export default function Manifesto({ reduced, onSeek }) {
                 )}
               </div>
 
+              <p className="manifesto-figcap">
+                <b>{t("manifesto.fig")}</b>
+                <br />
+                {t("manifesto.figNote")}
+              </p>
+
               {reduced ? (
                 <div className="manifesto-meter" aria-hidden="true">
                   {clauses.map((_, ci) => (
@@ -415,6 +440,16 @@ export default function Manifesto({ reduced, onSeek }) {
               )}
             </div>
           </div>
+
+          <a className="manifesto-next" href="#apps">
+            <span className="manifesto-next__left">
+              <span className="manifesto-next__k">{t("next.label")}</span>
+              <span className="manifesto-next__title">
+                {t("apps.kicker")}. <em>{t("apps.title")}</em>
+              </span>
+            </span>
+            <span className="manifesto-next__keep">{t("next.keep")} ↓</span>
+          </a>
         </div>
       </div>
     </section>

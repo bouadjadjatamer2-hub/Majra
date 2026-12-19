@@ -1,0 +1,1527 @@
+/* ==========================================================================
+   Asraab home — fused print edition. Loaded after home.css + home-react.css.
+   Five cues on one sheet: 09 Night Edition hero + 05 vermilion band & gates
+   + 08 torn paper sheet & sticker + 07 ink gather + 04 manifesto leads
+   + 03 numbers-first receipt. Only overrides what those layers need; the
+   shared tokens, type and sections stay where they are.
+   ========================================================================== */
+
+/* ---------- Header over the night hero ---------- */
+body.home:not(.nav-open) .site-header:not(.is-stuck) {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+body.home:not(.nav-open) .site-header:not(.is-stuck) .brand-text {
+  color: var(--paper);
+}
+body.home:not(.nav-open) .site-header:not(.is-stuck) .brand img {
+  box-shadow: 0 0 0 1px rgba(239, 231, 217, 0.3);
+}
+body.home:not(.nav-open) .site-header:not(.is-stuck) .nav a {
+  color: rgba(239, 231, 217, 0.86);
+}
+body.home:not(.nav-open) .site-header:not(.is-stuck) .nav a:hover {
+  color: var(--paper);
+}
+body.home:not(.nav-open) .site-header:not(.is-stuck) .lang-btn {
+  border-color: rgba(239, 231, 217, 0.6);
+  color: var(--paper);
+}
+body.home:not(.nav-open) .site-header:not(.is-stuck) .lang-btn:hover {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--ink);
+}
+body.home:not(.nav-open) .site-header:not(.is-stuck) .menu-btn::before,
+body.home:not(.nav-open) .site-header:not(.is-stuck) .menu-btn::after,
+body.home:not(.nav-open) .site-header:not(.is-stuck) .menu-btn span,
+body.home:not(.nav-open) .site-header:not(.is-stuck) .menu-btn span::before,
+body.home:not(.nav-open) .site-header:not(.is-stuck) .menu-btn span::after {
+  background: var(--paper);
+}
+
+/* ==========================================================================
+   HERO — 09 Night Edition + 05 vermilion band + 08 torn sheet
+   ========================================================================== */
+.hero-stage {
+  container-type: inline-size;
+}
+body.home .hero {
+  padding: 0;
+  min-height: 100svh;
+  background: #16140e;
+  color: var(--paper);
+  align-items: stretch;
+}
+body.home .hero-inner {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-inline: max(var(--gutter), calc((100cqw - var(--wrap)) / 2));
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  row-gap: 0;
+}
+
+/* Top row: studio tag + aside on ink */
+body.home .hero .hero-top {
+  padding-top: calc(60px + clamp(0.95rem, 2.3vh, 1.6rem));
+  color: var(--paper);
+  animation-delay: 0.3s;
+}
+body.home .hero .hero-tag {
+  color: var(--paper);
+  font-size: 0.66rem;
+  letter-spacing: 0.2em;
+}
+body.home .hero .hero-tag .dot {
+  background: var(--pop);
+}
+body.home .hero .hero-note {
+  max-width: 34ch;
+  color: rgba(239, 231, 217, 0.78);
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  line-height: 1.7;
+  text-transform: uppercase;
+}
+
+/* Title block */
+body.home .hero .hero-main {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  padding-block: clamp(0.9rem, 2.4vh, 1.9rem) clamp(1.1rem, 3vh, 2.2rem);
+  align-self: stretch;
+}
+.hero-stamp {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  max-width: 19rem;
+  padding: 0.48rem 0.7rem 0.52rem;
+  border: 1.5px solid rgba(239, 231, 217, 0.62);
+  color: rgba(239, 231, 217, 0.86);
+  background: rgba(22, 20, 14, 0.4);
+  font-family: var(--font-mono);
+  font-size: 0.5rem;
+  letter-spacing: 0.15em;
+  line-height: 1.7;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+  transform-origin: 0 50%;
+  opacity: var(--chrome-fade, 1);
+}
+.hero-stamp b {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 78%;
+  font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--paper);
+}
+[dir="rtl"] .hero-stamp {
+  transform: rotate(3deg);
+  transform-origin: 100% 50%;
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-size: 0.66rem;
+  line-height: 1.7;
+}
+[dir="rtl"] .hero-stamp b {
+  font-family: "IBM Plex Sans Arabic", var(--font-display);
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+body.home .hero .hero-title {
+  width: 100%;
+  margin: clamp(0.8rem, 2.1vh, 1.5rem) 0 0;
+  font-weight: 900;
+  font-stretch: 68%;
+  font-size: clamp(3.2rem, 13.2vw, 12rem);
+  line-height: 0.84;
+  letter-spacing: -0.025em;
+  color: var(--paper);
+}
+body.home .hero .hero-line__in {
+  color: inherit;
+}
+body.home .hero .hero-line--two .hero-line__in {
+  color: var(--paper);
+}
+
+/* Full-bleed vermilion band behind line 2 (05), band stays as the text flies */
+.hero-two {
+  position: relative;
+  display: block;
+}
+.hero-band {
+  position: absolute;
+  inset-block: calc(-1 * clamp(0.26rem, 0.78vw, 0.62rem));
+  left: 50%;
+  width: 100cqw;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--pop);
+  background-image: radial-gradient(circle at 100% 82%, rgba(22, 20, 14, 0.5) 0 2.5px, transparent 3.5px),
+    radial-gradient(circle at 100.6% 70%, rgba(22, 20, 14, 0.38) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 0% 22%, rgba(22, 20, 14, 0.42) 0 2px, transparent 3px);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  border-block: 2px solid #0c0b08;
+  transform: translateX(-50%) scaleY(calc(1 - var(--split, 0) * 0.72));
+  opacity: var(--line-fade, 1);
+  will-change: transform, opacity;
+}
+body.home .hero .hero-line--two {
+  position: relative;
+  z-index: 1;
+}
+
+/* 07 Ink gather: haze + displaced bleed under the crisp line, settling in ~1.2s */
+.ink-line {
+  --ink-x: -1;
+  --ink-clip-from: inset(-0.12em 0 -0.12em 100%);
+  --ink-clip-to: inset(-0.12em 0 -0.12em 0);
+  position: relative;
+  display: inline-block;
+}
+[dir="rtl"] .ink-line {
+  --ink-x: 1;
+  --ink-clip-from: inset(-0.12em 100% -0.12em 0);
+}
+.ink-line__crisp {
+  position: relative;
+  display: inline-block;
+  color: var(--paper);
+}
+.ink-line__haze,
+.ink-line__bleed {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.ink-line__haze {
+  filter: blur(16px);
+}
+.ink-line__bleed {
+  filter: url(#inkbleed);
+}
+
+html.has-js:not(.reveal-fallback) .ink-line__haze {
+  display: block;
+  animation: ink-haze 1.24s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both;
+}
+@keyframes ink-haze {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--ink-x) * 0.2em), 0.06em) scale(1.08);
+    filter: blur(34px);
+  }
+  45% {
+    opacity: 0.86;
+  }
+  100% {
+    opacity: 0.3;
+    transform: translate(calc(var(--ink-x) * 0.05em), 0.02em) scale(1);
+    filter: blur(16px);
+  }
+}
+html.has-js:not(.reveal-fallback) .ink-line__bleed {
+  display: block;
+  animation: ink-bleed 1.26s cubic-bezier(0.2, 0.7, 0.2, 1) 0.26s both;
+}
+@keyframes ink-bleed {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--ink-x) * 0.22em), 0.07em) scale(1.04);
+    filter: url(#inkbleed) blur(4px);
+  }
+  40% {
+    opacity: 0.76;
+  }
+  100% {
+    opacity: 0.34;
+    transform: translate(calc(var(--ink-x) * 0.045em), 0.015em) scale(1);
+    filter: url(#inkbleed) blur(0);
+  }
+}
+html.has-js:not(.reveal-fallback) .ink-line__crisp {
+  animation: ink-set 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.32s both;
+}
+@keyframes ink-set {
+  0% {
+    opacity: 0;
+    clip-path: var(--ink-clip-from);
+    filter: blur(7px);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    clip-path: var(--ink-clip-to);
+    filter: blur(0);
+  }
+}
+/* Entrance stagger now that line 2 sits one level deeper inside .hero-two. */
+html.has-js:not(.reveal-fallback) .hero-line--two .hero-line__in {
+  animation-delay: 0.11s;
+}
+
+/* Crop marks on the night ground */
+.hero-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.hero-marks i {
+  position: absolute;
+  top: calc(60px + 26px);
+  width: 13px;
+  height: 13px;
+  border: 0 solid rgba(239, 231, 217, 0.42);
+}
+.hero-marks i:first-child {
+  inset-inline-start: max(0.6rem, calc((100cqw - var(--wrap)) / 2 - 22px));
+  border-top-width: 1px;
+  border-inline-start-width: 1px;
+}
+.hero-marks i:last-child {
+  inset-inline-end: max(0.6rem, calc((100cqw - var(--wrap)) / 2 - 22px));
+  border-top-width: 1px;
+  border-inline-end-width: 1px;
+}
+
+/* 08 Paper sheet: torn top edge, kraft tape, round sticker */
+.hero-sheet {
+  position: relative;
+  z-index: 2;
+  width: 100cqw;
+  margin-inline: calc(50% - 50cqw);
+  margin-top: auto;
+  padding: clamp(2.2rem, 4.6vw, 3.1rem) max(var(--gutter), calc((100cqw - var(--wrap)) / 2)) 0;
+  color: var(--ink);
+  opacity: var(--line-fade, 1);
+}
+.hero-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(180deg, #f5efe3 0%, var(--paper) 12%, var(--paper) 100%);
+  clip-path: polygon(
+    0 12px, 2.2% 4px, 5% 9px, 8% 3px, 11% 10px, 14.4% 4px, 17.6% 11px, 20.8% 6px, 24% 12px, 27.4% 4px,
+    30.8% 10px, 34.2% 5px, 37.6% 13px, 41% 6px, 44.6% 11px, 48% 3px, 51.6% 9px, 55% 5px, 58.6% 12px,
+    62% 4px, 65.6% 10px, 69% 6px, 72.6% 13px, 76% 5px, 79.6% 9px, 83% 3px, 86.6% 10px, 90% 5px,
+    93.4% 11px, 96.6% 4px, 100% 10px, 100% 100%, 0 100%
+  );
+}
+.hero-paper {
+  position: relative;
+  z-index: 1;
+}
+.hero-tape {
+  position: absolute;
+  z-index: 2;
+  width: 6.2rem;
+  height: 1.55rem;
+  background: rgba(211, 193, 156, 0.88);
+  box-shadow: 0 1px 2px rgba(22, 20, 14, 0.2);
+  clip-path: polygon(0 12%, 4% 0, 96% 5%, 100% 16%, 98% 90%, 93% 100%, 6% 95%, 1% 84%);
+  pointer-events: none;
+}
+.hero-tape--a {
+  top: -0.62rem;
+  inset-inline-start: clamp(1.2rem, 7vw, 6rem);
+  transform: rotate(-7deg);
+}
+.hero-tape--b {
+  top: 1.05rem;
+  inset-inline-end: clamp(9.2rem, 20vw, 16rem);
+  transform: rotate(4deg);
+}
+.hero-sticker {
+  position: absolute;
+  z-index: 3;
+  top: clamp(-4.2rem, -3.4vw, -2.3rem);
+  inset-inline-end: clamp(0.9rem, 5vw, 5rem);
+  width: clamp(5.2rem, 6.4vw, 7rem);
+  height: clamp(5.2rem, 6.4vw, 7rem);
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #f7f1e6;
+  box-shadow: 5px 5px 0 rgba(22, 20, 14, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding-inline: 0.5rem;
+  transform: rotate(8deg);
+  pointer-events: none;
+}
+[dir="rtl"] .hero-sticker {
+  transform: rotate(-8deg);
+}
+.hero-sticker i {
+  display: block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-bottom: 0.32rem;
+  background: var(--pop);
+  transform: rotate(45deg);
+}
+.hero-sticker b {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 78%;
+  font-size: clamp(1.05rem, 1.5vw, 1.45rem);
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.hero-sticker span {
+  margin-top: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.44rem;
+  letter-spacing: 0.12em;
+  line-height: 1.45;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+[dir="rtl"] .hero-sticker span {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.56rem;
+}
+
+/* Foot: CTA block, manifesto link, lede, 4-row meta */
+.hero-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.3fr) minmax(0, 0.72fr);
+  gap: clamp(1.2rem, 3.4vw, 3.4rem);
+  align-items: start;
+  padding-top: clamp(0.75rem, 1.8vh, 1.05rem);
+  border-top: 1px solid var(--ink);
+  animation-delay: 0.6s;
+}
+.hero-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.05rem;
+}
+.hero-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 0.6rem;
+  padding: 0.82rem 1.05rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  transition: background-color 0.2s linear, color 0.2s linear, border-color 0.2s linear;
+}
+.hero-cta svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.hero-cta:hover {
+  background: var(--pop);
+  border-color: var(--pop);
+  color: var(--ink);
+}
+.hero-cta:hover svg {
+  transform: translateX(4px);
+}
+[dir="rtl"] .hero-cta:hover svg {
+  transform: translateX(-4px) scaleX(-1);
+}
+[dir="rtl"] .hero-cta svg {
+  transform: scaleX(-1);
+}
+.hero-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--pop);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+  transition: color 0.2s linear, text-decoration-color 0.2s linear;
+}
+.hero-link:hover {
+  color: var(--pop-text);
+  text-decoration-color: var(--pop-text);
+}
+[dir="rtl"] .hero-link {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.4;
+}
+.hero-cta:focus-visible,
+.hero-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.hero-lede {
+  max-width: 46ch;
+  margin: 0;
+  font-size: clamp(0.88rem, 1.02vw, 0.98rem);
+  line-height: 1.62;
+  color: var(--ink-soft);
+}
+.hero-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+  text-align: start;
+}
+.hero-meta div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding-block: 0.34rem;
+  border-bottom: 1px solid var(--rule);
+}
+.hero-meta div:first-child {
+  padding-top: 0;
+}
+.hero-meta div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.hero-meta dt {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.hero-meta dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-align: end;
+}
+.hero-meta a {
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--pop);
+  padding-bottom: 1px;
+}
+.hero-meta a:hover {
+  color: var(--pop-text);
+}
+[dir="rtl"] .hero-meta dt,
+[dir="rtl"] .hero-meta dd {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+[dir="rtl"] .hero-meta dt {
+  font-size: 0.68rem;
+}
+[dir="rtl"] .hero-meta dd {
+  font-size: 0.76rem;
+}
+
+.hero-sheetline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem 2rem;
+  margin-top: clamp(0.85rem, 2vh, 1.25rem);
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.13em;
+  line-height: 1.7;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hero-sheetline p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+[dir="rtl"] .hero-sheetline {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: 0.74rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* 05 Chapter gates: six coloured tabs, full bleed */
+.hero-gates {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: clamp(1rem, 2.4vh, 1.5rem);
+  margin-inline: calc(-1 * max(var(--gutter), calc((100cqw - var(--wrap)) / 2)));
+  border-top: 1.5px solid var(--ink);
+  background: var(--paper);
+}
+.hero-gate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  min-width: 0;
+  height: 60px;
+  padding-inline: clamp(0.5rem, 1.4vw, 1.05rem);
+  border-inline-end: 1px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink);
+  transition: background-color 0.2s linear, color 0.2s linear;
+}
+.hero-gate:last-child {
+  border-inline-end: 0;
+}
+.hero-gate b {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.hero-gate span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hero-gate:nth-child(1),
+.hero-gate:nth-child(4) {
+  background: var(--ink);
+  color: var(--paper);
+}
+.hero-gate:nth-child(2),
+.hero-gate:nth-child(5) {
+  background: var(--pop);
+  color: var(--ink);
+}
+.hero-gate:nth-child(3),
+.hero-gate:nth-child(6) {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.hero-gate:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.hero-gate:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 4px var(--ink);
+}
+[dir="rtl"] .hero-gate span {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.72rem;
+}
+
+/* Short desktop viewports: tighten the night hero so the gates stay above the fold */
+@media (min-width: 1024px) and (max-height: 880px) {
+  body.home .hero .hero-top {
+    padding-top: calc(60px + 0.7rem);
+  }
+  body.home .hero .hero-title {
+    margin-top: clamp(0.6rem, 1.5vh, 1rem);
+    font-size: clamp(3.2rem, min(13.2vw, 16.4vh), 12rem);
+  }
+  body.home .hero .hero-main {
+    padding-block: 0.65rem 0.8rem;
+  }
+  .hero-stamp {
+    gap: 0.12rem;
+    padding-block: 0.34rem 0.38rem;
+  }
+  .hero-stamp b {
+    font-size: clamp(1rem, 1.35vw, 1.2rem);
+  }
+  .hero-sheet {
+    padding-top: clamp(1.7rem, 5vh, 2.5rem);
+  }
+  .hero-foot {
+    padding-top: 0.7rem;
+  }
+  .hero-meta div {
+    padding-block: 0.2rem;
+  }
+  .hero-sheetline {
+    margin-top: 0.65rem;
+    padding-top: 0.45rem;
+  }
+  .hero-gates {
+    margin-top: 0.65rem;
+  }
+  .hero-gate {
+    height: 50px;
+  }
+}
+
+/* ==========================================================================
+   01 · MANIFESTO — 04 Manifesto Leads
+   ========================================================================== */
+body.home .manifesto.chapter {
+  container-type: inline-size;
+}
+.manifesto-crop--bl,
+.manifesto-crop--br {
+  display: none;
+}
+body.home .manifesto .manifesto-frame {
+  --mf-bottom: 0px;
+  padding-bottom: 0;
+}
+.manifesto-body {
+  align-items: center;
+  padding-bottom: clamp(1rem, 2.6vh, 1.8rem);
+}
+.manifesto-copy {
+  height: auto;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+}
+.manifesto-leads {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 72%;
+  font-size: clamp(3.2rem, 8vw, 7.9rem);
+  line-height: 0.86;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.manifesto-leads span {
+  display: block;
+}
+.manifesto-leads .is-pop {
+  color: var(--pop-text);
+}
+[dir="rtl"] .manifesto-leads {
+  font-family: "IBM Plex Sans Arabic", var(--font-display);
+  font-stretch: 100%;
+  font-weight: 800;
+  font-size: clamp(2.4rem, 6.4vw, 5.4rem);
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.manifesto-rule {
+  display: block;
+  width: min(100%, 36.8rem);
+  height: 1.5px;
+  margin: clamp(0.9rem, 2.2vh, 1.5rem) 0 clamp(0.8rem, 2vh, 1.3rem);
+  background: var(--ink);
+}
+.manifesto-copy .manifesto-list {
+  align-self: stretch;
+  width: 100%;
+  flex: none;
+}
+.manifesto-clause {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: clamp(0.9rem, 1.6vw, 1.35rem);
+  padding-bottom: clamp(0.5rem, 1.4vh, 0.85rem);
+}
+.manifesto-clause::after {
+  height: 1px;
+  background: var(--ink);
+}
+.manifesto-index {
+  display: inline-block;
+  padding-top: 0.12em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 74%;
+  font-size: clamp(1.5rem, 2.1vw, 1.95rem);
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--pop-text);
+}
+.manifesto-index::before {
+  display: none;
+}
+.manifesto-clause__body {
+  min-width: 0;
+}
+.manifesto-title {
+  margin: 0 0 0.32rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 84%;
+  font-size: clamp(1.3rem, 2.05vw, 1.9rem);
+  line-height: 1.05;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+[dir="rtl"] .manifesto-title {
+  font-family: "IBM Plex Sans Arabic", var(--font-display);
+  font-stretch: 100%;
+  font-size: clamp(1.15rem, 1.8vw, 1.6rem);
+  line-height: 1.4;
+  text-transform: none;
+}
+.manifesto-line .w {
+  color: inherit;
+}
+.manifesto-line {
+  max-width: 37rem;
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-stretch: 100%;
+  font-size: clamp(0.96rem, 1.12vw, 1.08rem);
+  line-height: 1.56;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+  perspective: none;
+}
+[dir="rtl"] .manifesto-line {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: clamp(0.96rem, 1.12vw, 1.1rem);
+  line-height: 1.8;
+  font-weight: 500;
+}
+.manifesto-controls {
+  margin-top: clamp(1rem, 2.4vh, 1.6rem);
+  padding-inline-start: 0;
+  gap: 0.5rem 0.65rem;
+}
+.manifesto-controls .manifesto-nav:first-child {
+  display: inline-flex;
+}
+.manifesto-nav--next {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.manifesto-nav--next:hover:not(:disabled) {
+  background: var(--pop-text);
+  border-color: var(--pop-text);
+  color: #fbf4e7;
+}
+
+/* Dial column: figure caption, ticks, readout */
+.manifesto-art {
+  gap: clamp(0.45rem, 1.3vh, 0.8rem);
+}
+.manifesto-figcap {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  line-height: 1.85;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+}
+.manifesto-figcap b {
+  color: var(--ink);
+  font-weight: 500;
+}
+[dir="rtl"] .manifesto-figcap {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: 0.76rem;
+  line-height: 1.75;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.manifesto-meter {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  width: auto;
+  max-width: 100%;
+  margin-top: 0;
+}
+.manifesto-tick {
+  flex: none;
+  width: 1.4rem;
+  height: 1.9rem;
+  transition: width 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.manifesto-tick.is-active {
+  width: 2.75rem;
+}
+.manifesto-tick::before {
+  inset-inline: 0;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+}
+.manifesto-tick.is-done::before {
+  background: var(--ink);
+}
+.manifesto-tick.is-active::before {
+  height: 4px;
+  margin-top: -2px;
+  background: var(--pop);
+}
+button.manifesto-tick:hover::before {
+  background: var(--pop);
+}
+
+/* 04 Next-band: full bleed at the foot of the press stage */
+.manifesto-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100cqw;
+  margin-inline: calc(50% - 50cqw);
+  margin-top: auto;
+  min-height: clamp(4.2rem, 9.4vh, 6rem);
+  padding: 0.7rem max(var(--gutter), calc((100cqw - var(--wrap)) / 2));
+  border-top: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 0.2s linear;
+}
+.manifesto-next:hover {
+  background: #f5efe3;
+}
+.manifesto-next:focus-visible {
+  outline: 2px solid var(--pop-text);
+  outline-offset: -4px;
+}
+.manifesto-next__left {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem clamp(0.8rem, 2vw, 1.6rem);
+  min-width: 0;
+}
+.manifesto-next__k {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.manifesto-next__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 80%;
+  font-size: clamp(1.2rem, 2.3vw, 2.1rem);
+  line-height: 1;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.manifesto-next__title em {
+  font-style: normal;
+  color: var(--pop-text);
+}
+.manifesto-next__keep {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+}
+[dir="rtl"] .manifesto-next__k,
+[dir="rtl"] .manifesto-next__keep {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[dir="rtl"] .manifesto-next__title {
+  font-family: "IBM Plex Sans Arabic", var(--font-display);
+  font-stretch: 100%;
+  font-size: clamp(1.1rem, 2vw, 1.8rem);
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ==========================================================================
+   02 · CATALOG — 3D crates beside the title
+   ========================================================================== */
+body.home .apps .apps-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, clamp(15rem, 30vw, 27rem));
+  align-items: end;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  margin-bottom: clamp(1.5rem, 3.8vh, 2.6rem);
+}
+.apps-stage {
+  position: relative;
+  height: clamp(12rem, 21vw, 17rem);
+  min-width: 0;
+}
+.apps-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none;
+}
+.apps-stage.is-fallback {
+  display: none;
+}
+
+/* ==========================================================================
+   03 · STANDARDS — 03 Numbers First receipt
+   ========================================================================== */
+body.home .chapter.standards {
+  padding: 0;
+  container-type: inline-size;
+  border-top: 0;
+}
+body.home .standards .chapter-inner {
+  width: 100%;
+  max-width: none;
+  padding-inline: max(var(--gutter), calc((100cqw - var(--wrap)) / 2));
+  padding-block: clamp(3.4rem, 7.6vh, 6rem) 0;
+}
+.standards-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  margin-bottom: clamp(1.2rem, 3.4vh, 2.4rem);
+}
+.standards-note {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  line-height: 1.7;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: end;
+}
+.standards-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  gap: clamp(1.6rem, 3.6vw, 3.4rem);
+  align-items: center;
+}
+.standards-left {
+  min-width: 0;
+}
+.standards-big {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(0.8rem, 1.6vw, 1.4rem);
+}
+.standards-big__num {
+  display: block;
+  margin-inline-start: -0.03em;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 66%;
+  font-size: clamp(6.5rem, 22vw, 22rem);
+  line-height: 0.76;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.standards-big__tag {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding-bottom: clamp(0.55rem, 1.5vw, 1.3rem);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.15em;
+  line-height: 1.9;
+  text-transform: uppercase;
+  color: var(--muted);
+  min-width: 0;
+}
+.standards-big__tag b {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 84%;
+  font-size: clamp(1rem, 1.75vw, 1.55rem);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--ink);
+  max-width: 12ch;
+}
+[dir="rtl"] .standards-big__num {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+[dir="rtl"] .standards-big__tag,
+[dir="rtl"] .standards-note {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.72rem;
+}
+[dir="rtl"] .standards-big__tag b {
+  font-family: "IBM Plex Sans Arabic", var(--font-display);
+  font-stretch: 100%;
+  font-size: clamp(1rem, 1.6vw, 1.4rem);
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+  max-width: 14ch;
+}
+.standards-rule {
+  display: block;
+  width: min(100%, 36.8rem);
+  height: 2px;
+  margin-top: clamp(0.5rem, 1.4vh, 0.9rem);
+  background: var(--ink);
+}
+body.home .standards .standards-title {
+  margin-top: clamp(0.8rem, 1.8vh, 1.25rem);
+  max-width: 15ch;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 72%;
+  font-size: clamp(2.3rem, 4.4vw, 4rem);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+[dir="rtl"] body.home .standards .standards-title {
+  font-family: "IBM Plex Sans Arabic", var(--font-display);
+  font-stretch: 100%;
+  font-weight: 800;
+  font-size: clamp(1.9rem, 3.6vw, 3.2rem);
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
+  max-width: 18ch;
+}
+.standards .section-lede {
+  margin-top: clamp(0.8rem, 1.8vh, 1.15rem);
+  max-width: 44ch;
+  font-size: clamp(0.92rem, 1.04vw, 1rem);
+  line-height: 1.62;
+  color: var(--ink-soft);
+}
+.receipt {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1.5px solid var(--ink);
+  min-width: 0;
+}
+.receipt-row {
+  display: grid;
+  grid-template-columns: clamp(6rem, 12.4vw, 11.4rem) minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(0.8rem, 1.6vw, 1.2rem);
+  padding: clamp(0.55rem, 1.3vh, 0.9rem) 0;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.receipt-row__num {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 66%;
+  font-size: clamp(4.2rem, 9vw, 8.4rem);
+  line-height: 0.8;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.receipt-row__body {
+  min-width: 0;
+}
+.receipt-row__body h3 {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 80%;
+  font-size: clamp(1.25rem, 2.1vw, 1.9rem);
+  line-height: 1;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.receipt-row__body p {
+  margin: 0;
+  max-width: 44ch;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.receipt-row--one {
+  grid-template-columns: clamp(5.4rem, 11.4vw, 10.4rem) minmax(0, 1fr);
+  padding: clamp(0.55rem, 1.3vh, 0.9rem) clamp(0.8rem, 1.4vw, 1.1rem);
+  border-bottom: 0;
+  background: var(--pop);
+  color: var(--ink);
+}
+.receipt-row--one .receipt-row__body p {
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+[dir="rtl"] .receipt-row__body h3 {
+  font-family: "IBM Plex Sans Arabic", var(--font-display);
+  font-stretch: 100%;
+  font-size: clamp(1.15rem, 1.8vw, 1.6rem);
+  line-height: 1.35;
+  text-transform: none;
+  letter-spacing: 0;
+}
+[dir="rtl"] .receipt-row__body p {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: 0.82rem;
+  line-height: 1.75;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.standards-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 2rem;
+  width: 100cqw;
+  margin-inline: calc(50% - 50cqw);
+  margin-top: clamp(2rem, 4.6vh, 3rem);
+  padding: clamp(0.9rem, 2vh, 1.2rem) max(var(--gutter), calc((100cqw - var(--wrap)) / 2));
+  border-top: 1.5px solid var(--ink);
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.13em;
+  line-height: 1.7;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.standards-foot p {
+  margin: 0;
+}
+.standards-foot b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.standards-foot p:last-child {
+  text-align: end;
+}
+[dir="rtl"] .standards-foot {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+@media (max-width: 1023px) {
+  body.home .hero .hero-title {
+    font-size: clamp(3rem, 13.2vw, 9rem);
+  }
+  body.home .hero .hero-marks {
+    display: none;
+  }
+  .manifesto-leads {
+    font-size: clamp(2.8rem, 9.4vw, 5rem);
+  }
+  .standards-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1.6rem, 5vw, 2.4rem);
+  }
+  .standards-big__num {
+    font-size: clamp(6rem, 20vw, 11rem);
+  }
+  .receipt-row {
+    grid-template-columns: clamp(5rem, 17vw, 8rem) minmax(0, 1fr);
+  }
+  .receipt-row__num {
+    font-size: clamp(4rem, 12vw, 6.4rem);
+  }
+  .receipt-row--one {
+    grid-template-columns: clamp(4.6rem, 15.5vw, 7.4rem) minmax(0, 1fr);
+  }
+  body.home .apps .apps-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.3rem;
+  }
+  .apps-stage {
+    height: 11.5rem;
+    margin-top: -0.8rem;
+  }
+}
+
+@media (max-width: 720px) {
+  body.home .hero .hero-top {
+    flex-wrap: wrap;
+    gap: 0.45rem 1rem;
+    padding-top: calc(60px + clamp(0.7rem, 1.8vh, 1.2rem));
+  }
+  body.home .hero .hero-note {
+    max-width: 40ch;
+    text-align: start;
+  }
+  body.home .hero .hero-main {
+    padding-block: 0.7rem 0.85rem;
+  }
+  .hero-sheet {
+    padding-top: 1.9rem;
+  }
+  .hero-foot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.72rem;
+    padding-top: 0.7rem;
+  }
+  .hero-lede {
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+  .hero-meta div {
+    padding-block: 0.24rem;
+  }
+  .hero-meta dt {
+    font-size: 0.54rem;
+  }
+  .hero-meta dd {
+    font-size: 0.62rem;
+  }
+  .hero-sheetline {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    margin-top: 0.7rem;
+    padding-top: 0.45rem;
+    font-size: 0.52rem;
+    line-height: 1.55;
+  }
+  .hero-gates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 0.7rem;
+  }
+  .hero-gate {
+    height: 47px;
+    padding-inline: 0.5rem;
+    font-size: 0.55rem;
+  }
+  .hero-gate:nth-child(3) {
+    border-inline-end: 0;
+  }
+  .hero-gate:nth-child(-n + 3) {
+    border-bottom: 1px solid var(--ink);
+  }
+  .hero-gate b {
+    font-size: 0.95rem;
+  }
+  .hero-tape--b {
+    display: none;
+  }
+  .manifesto.is-reduced .manifesto-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .manifesto-next {
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    padding-block: 0.85rem;
+  }
+  .manifesto-next__keep {
+    display: none;
+  }
+  .standards-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+  .standards-note {
+    text-align: start;
+  }
+  .standards-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+  .standards-foot p:last-child {
+    text-align: start;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-stamp {
+    max-width: 16rem;
+    padding: 0.4rem 0.55rem 0.45rem;
+  }
+  .hero-stamp span {
+    font-size: 0.46rem;
+    letter-spacing: 0.1em;
+  }
+  .hero-sticker {
+    width: 5.2rem;
+    height: 5.2rem;
+  }
+  .hero-gate {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.08rem;
+    height: 48px;
+    padding-inline: 0.2rem;
+  }
+  .hero-gate span {
+    display: block;
+    max-width: 100%;
+    font-size: 0.5rem;
+    letter-spacing: 0.07em;
+  }
+  .hero-gate b {
+    font-size: 0.86rem;
+  }
+  [dir="rtl"] .hero-gate span {
+    font-size: 0.68rem;
+  }
+}
+
+/* Reduced motion: static broadsheet — compact 2-column clauses + dial, no pin */
+.manifesto.is-reduced .manifesto-body {
+  align-items: center;
+  padding-bottom: clamp(1.6rem, 4vh, 2.6rem);
+}
+.manifesto.is-reduced .manifesto-leads {
+  font-size: clamp(2.8rem, 6.2vw, 5.6rem);
+}
+.manifesto.is-reduced .manifesto-rule {
+  margin-block: clamp(0.8rem, 2vh, 1.2rem);
+}
+.manifesto.is-reduced .manifesto-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem clamp(1.2rem, 2.6vw, 2.2rem);
+}
+.manifesto.is-reduced .manifesto-clause {
+  grid-area: auto;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  opacity: 1;
+  transform: none;
+  transition: none;
+  pointer-events: auto;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--rule);
+}
+.manifesto.is-reduced .manifesto-clause::after {
+  display: none;
+}
+.manifesto.is-reduced .manifesto-index {
+  padding-top: 0.16em;
+  font-size: 1.05rem;
+  color: var(--pop-text);
+}
+.manifesto.is-reduced .manifesto-title {
+  margin-bottom: 0.18rem;
+  font-size: 1.1rem;
+}
+.manifesto.is-reduced .manifesto-line,
+[dir="rtl"] .manifesto.is-reduced .manifesto-line {
+  max-width: 34rem;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-stretch: 100%;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+[dir="rtl"] .manifesto.is-reduced .manifesto-line {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: 0.96rem;
+  line-height: 1.8;
+}
+[dir="rtl"] .manifesto.is-reduced .manifesto-title {
+  font-size: 1.05rem;
+}
+
+/* ==========================================================================
+   Reduced motion: static ink, no gather layers, band at rest
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .ink-line__haze,
+  .ink-line__bleed {
+    display: none !important;
+  }
+  html.has-js:not(.reveal-fallback) .ink-line__crisp {
+    animation: none !important;
+    clip-path: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+  .hero-band {
+    transform: translateX(-50%) !important;
+    opacity: 1 !important;
+  }
+  body.home .hero .hero-sheet {
+    opacity: 1 !important;
+  }
+  body.home .hero .hero-stamp {
+    opacity: 1 !important;
+  }
+  .manifesto-tick {
+    transition: none;
+  }
+  html.has-js:not(.reveal-fallback) .hero-line--two .hero-line__in {
+    animation: none !important;
+  }
+}

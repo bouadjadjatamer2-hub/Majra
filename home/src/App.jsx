@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Lenis from "lenis";
 import { LangContext, translate, useT } from "./lang.js";
-import { useReducedMotion } from "./hooks.js";
+import { useReducedMotion, useInView } from "./hooks.js";
 import Hero from "./Hero.jsx";
 import Manifesto from "./Manifesto.jsx";
+import ErrorBoundary from "./ErrorBoundary.jsx";
 import { CtaStage } from "./scenes/Decor.jsx";
+import CratesScene from "./scenes/Crates.jsx";
 
 const SECTION_IDS = ["manifesto", "apps", "standards", "how", "about", "download"];
 const RAIL = [
@@ -185,6 +187,10 @@ export default function App() {
   const lenisRef = useRef(null);
   const progressRef = useRef(null);
   const firstNavRef = useRef(null);
+  const appsStageRef = useRef(null);
+  const appsPointer = useRef({ x: 0, y: 0, on: false });
+  const appsInView = useInView(appsStageRef, "80px 0px");
+  const [appsFailed, setAppsFailed] = useState(false);
   const t = (key) => translate(lang, key);
 
   /* ---------- Language and document metadata ---------- */
@@ -391,15 +397,35 @@ export default function App() {
         <Manifesto reduced={reduced} onSeek={seek} />
 
         {/* ================= 02 · APPS ================= */}
-        <section className="chapter apps" id="apps">
+        <section
+          className="chapter apps"
+          id="apps"
+          onPointerMove={(event) => {
+            const rect = appsStageRef.current ? appsStageRef.current.getBoundingClientRect() : null;
+            if (!rect || !rect.width || !rect.height) return;
+            appsPointer.current.x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
+            appsPointer.current.y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
+            appsPointer.current.on = event.pointerType === "mouse";
+          }}
+          onPointerLeave={() => {
+            appsPointer.current.on = false;
+          }}
+        >
           <div className="chapter-inner">
-            <header className="chapter-head">
-              <span className="kicker" data-reveal>
-                {t("apps.kicker")}
-              </span>
-              <h2 className="h2" data-reveal>
-                {t("apps.title")}
-              </h2>
+            <header className="chapter-head apps-head">
+              <div>
+                <span className="kicker" data-reveal>
+                  {t("apps.kicker")}
+                </span>
+                <h2 className="h2" data-reveal>
+                  {t("apps.title")}
+                </h2>
+              </div>
+              <div className={`apps-stage${appsFailed ? " is-fallback" : ""}`} aria-hidden="true" ref={appsStageRef}>
+                <ErrorBoundary fallback={null} onError={() => setAppsFailed(true)}>
+                  <CratesScene pointer={appsPointer} reduced={reduced} active={appsInView} />
+                </ErrorBoundary>
+              </div>
             </header>
 
             <ul className="app-index">
@@ -451,35 +477,62 @@ export default function App() {
           </div>
         </section>
 
-        {/* ================= 03 · STANDARDS ================= */}
+        {/* ================= 03 · STANDARDS — the receipt ================= */}
         <section className="chapter standards" id="standards">
           <div className="chapter-inner">
-            <header className="chapter-head">
+            <div className="standards-top">
               <span className="kicker" data-reveal>
                 {t("standards.kicker")}
               </span>
-              <h2 className="h2" data-reveal>
-                {t("standards.title")}
-              </h2>
-              <p className="section-lede" data-reveal>
-                {t("standards.lede")}
+              <p className="standards-note" data-reveal>
+                {t("standards.note")}
               </p>
-            </header>
+            </div>
 
-            <ol className="ledger">
-              {[
-                ["standards.s1t", "standards.s1b"],
-                ["standards.s2t", "standards.s2b"],
-                ["standards.s3t", "standards.s3b"],
-                ["standards.s4t", "standards.s4b"],
-              ].map(([title, body], index) => (
-                <li className="ledger-row" key={title} data-reveal>
-                  <span className="ledger-row__num">{String(index + 1).padStart(2, "0")}</span>
-                  <h3 className="ledger-row__title">{t(title)}</h3>
-                  <p className="ledger-row__body">{t(body)}</p>
-                </li>
-              ))}
-            </ol>
+            <div className="standards-grid">
+              <div className="standards-left">
+                <div className="standards-big" data-reveal>
+                  <span className="standards-big__num" aria-hidden="true">
+                    03
+                  </span>
+                  <p className="standards-big__tag">
+                    <b>{t("standards.sub")}</b>
+                    <span>{t("standards.meta")}</span>
+                  </p>
+                </div>
+                <span className="standards-rule" aria-hidden="true" />
+                <h2 className="h2 standards-title" data-reveal>
+                  {t("standards.title")}
+                </h2>
+                <p className="section-lede" data-reveal>
+                  {t("standards.lede")}
+                </p>
+              </div>
+
+              <ol className="receipt" aria-label={t("numbers.aria")} data-reveal>
+                {[1, 2, 3, 4].map((n, i) => (
+                  <li className={`receipt-row${i === 3 ? " receipt-row--one" : ""}`} key={n}>
+                    <span className="receipt-row__num" aria-hidden="true">
+                      {t(`standards.r${n}n`)}
+                    </span>
+                    <div className="receipt-row__body">
+                      <h3>
+                        <span className="visually-hidden">{t(`standards.r${n}n`)} </span>
+                        {t(`standards.r${n}t`)}
+                      </h3>
+                      <p>{t(`standards.r${n}b`)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            <div className="standards-foot" data-reveal>
+              <p>
+                <b>{t("standards.footL")}</b>
+              </p>
+              <p>{t("standards.footR")}</p>
+            </div>
           </div>
         </section>
 
