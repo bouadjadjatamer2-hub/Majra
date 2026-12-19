@@ -39,6 +39,36 @@ body.home:not(.nav-open) .site-header:not(.is-stuck) .menu-btn span::before,
 body.home:not(.nav-open) .site-header:not(.is-stuck) .menu-btn span::after {
   background: var(--paper);
 }
+/* Desktop nav: the active chapter gets the same vermilion rule as the rail. */
+body.home .nav a {
+  position: relative;
+}
+body.home:not(.nav-open) .nav a.is-active {
+  color: var(--ink);
+}
+body.home:not(.nav-open) .site-header:not(.is-stuck) .nav a.is-active {
+  color: var(--paper);
+}
+@media (min-width: 901px) {
+  body.home .nav a::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: -0.05rem;
+    height: 1.5px;
+    background: var(--pop);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  [dir="rtl"] body.home .nav a::after {
+    transform-origin: 100% 50%;
+  }
+  body.home .nav a:hover::after,
+  body.home .nav a.is-active::after {
+    transform: scaleX(1);
+  }
+}
 
 /* ==========================================================================
    HERO — 09 Night Edition + 05 vermilion band + 08 torn sheet

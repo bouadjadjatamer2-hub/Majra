@@ -540,11 +540,12 @@ body.home .manifesto.chapter {
   flex: none;
   width: min(100%, 31rem, 54vh, calc(100vh - 19rem));
   aspect-ratio: 1 / 1;
+  isolation: isolate;
 }
 .mark-hit {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 4;
   margin: 0;
   padding: 0;
   border: 0;
@@ -558,12 +559,29 @@ body.home .manifesto.chapter {
   outline: 2px solid var(--ink);
   outline-offset: 6px;
 }
+.mark-canvas,
+.mark-svg {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.mark-canvas {
+  filter: drop-shadow(0 0.3rem 0.45rem rgba(22, 20, 14, 0.12));
+}
+.mark-canvas > div {
+  width: 100% !important;
+  height: 100% !important;
+}
 .mark-stage canvas {
   display: block;
   pointer-events: none;
 }
-.manifesto-dial,
-.mark-svg {
+/* Dial marks: ticks + rule sit under the blades, 01–06 + ◎ hub over them. */
+.manifesto-dial {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -571,64 +589,70 @@ body.home .manifesto.chapter {
   display: block;
   pointer-events: none;
 }
+.dial-base {
+  z-index: 1;
+}
+.dial-face {
+  z-index: 3;
+}
 .manifesto-dial .dial-rule {
   fill: none;
-  stroke: var(--rule-strong);
-  stroke-width: 0.4;
-}
-.manifesto-dial .dial-spin {
-  fill: none;
-  stroke: var(--rule-strong);
-  stroke-width: 0.7;
-  stroke-dasharray: 0.7 4.4;
-  /* One sixth of the ring circumference per clause: six clauses turn the
-     dotted ring one full, seamless revolution. */
-  stroke-dashoffset: calc(var(--turn, 0) * -95.3);
-  transition: stroke-dashoffset 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  stroke: rgba(22, 20, 14, 0.22);
+  stroke-width: 1;
 }
 .manifesto-dial .dial-ticks line {
-  stroke: var(--muted);
-  stroke-width: 0.55;
+  stroke: rgba(22, 20, 14, 0.45);
+  stroke-width: 1;
 }
-.manifesto-dial .dial-ticks line:nth-child(5n + 1) {
+.manifesto-dial .dial-ticks line:nth-child(10n + 1) {
   stroke: var(--ink);
-  stroke-width: 0.85;
+  stroke-width: 1.8;
 }
-.manifesto-dial .dial-notch {
-  fill: var(--pop);
+.manifesto-dial .dial-labels text {
+  font-family: var(--font-mono);
+  font-size: 5.1px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  fill: var(--muted);
+  text-anchor: middle;
+}
+.manifesto-dial .dial-labels text.is-active {
+  fill: var(--ink);
+  font-weight: 700;
+}
+@media (max-width: 1180px) {
+  .manifesto-dial .dial-labels text {
+    font-size: 6.4px;
+  }
+}
+@media (max-width: 900px) {
+  .manifesto-dial .dial-labels text {
+    font-size: 7.4px;
+  }
+}
+.manifesto-dial .dial-hub circle {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 3.4;
+}
+.manifesto-dial .dial-hub .dial-hub__dot {
+  fill: var(--ink);
+  stroke: none;
 }
 
-.mark-svg line,
-.mark-svg circle {
-  fill: none;
-}
 .mark-svg__star {
   transform-box: view-box;
   /* The viewBox is centred on 0 0, and Chromium resolves this origin in user
      units (50% 50% lands on the bottom-right corner, not the centre). */
   transform-origin: 0 0;
-  transition: transform 0.7s cubic-bezier(0.3, 1.28, 0.45, 1);
+  transition: transform 0.7s cubic-bezier(0.3, 1.22, 0.45, 1);
 }
-.mark-svg__ghost line {
-  stroke: #cfc3ae;
-  stroke-width: 5.2;
+.mark-svg__blade {
+  fill: var(--ink);
+  transition: fill 0.3s linear;
 }
-.mark-svg__lit line {
-  stroke: var(--pop);
-  stroke-width: 8.4;
-  stroke-dasharray: 1;
-  stroke-dashoffset: calc(1 - var(--b, 0));
-  transition: stroke-dashoffset 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.mark-svg__ring {
-  stroke: var(--ink);
-  stroke-width: 3.4;
-  stroke-dasharray: 78 22;
-}
-.mark-svg .mark-svg__hub {
-  fill: #f3ecdf;
-  stroke: rgba(22, 20, 14, 0.35);
-  stroke-width: 0.8;
+.mark-svg__blade.is-active {
+  fill: var(--pop);
 }
 
 /* Meter: six 28px-tall tick buttons; passed and current clauses print in
@@ -894,7 +918,7 @@ body.home .manifesto.chapter.is-reduced {
   line-height: 1.5;
 }
 .manifesto.is-reduced .mark-svg__star,
-.manifesto.is-reduced .mark-svg__lit line {
+.manifesto.is-reduced .mark-svg__blade {
   transition: none;
 }
 
@@ -905,23 +929,30 @@ body.home .cta .chapter-inner {
 }
 .cta-scene {
   position: absolute;
-  inset-block: 0;
-  inset-inline-end: -3%;
-  width: min(34%, 30rem);
-  height: 100%;
+  top: 50%;
+  inset-inline-end: clamp(0rem, 2.5vw, 2.5rem);
+  width: min(25rem, 31vw);
+  aspect-ratio: 1 / 1;
+  height: auto;
   z-index: 0;
-  opacity: 0.9;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  transform: translateY(-50%);
 }
 
 /* ---------- Narrow ---------- */
+@media (max-width: 1180px) {
+  body.home .cta-scene {
+    inset-inline-end: 0;
+    width: min(20rem, 26vw);
+  }
+}
 @media (max-width: 900px) {
   body.home .cta-scene {
-    inset-inline-end: -28%;
-    width: 54%;
-    opacity: 0.26;
+    top: 0;
+    inset-inline-end: -1.8rem;
+    width: clamp(7.5rem, 16vw, 10rem);
+    transform: none;
+    opacity: 0.85;
   }
 }
 /* ---------- Reduced motion: full static composition, no moving layers ---------- */

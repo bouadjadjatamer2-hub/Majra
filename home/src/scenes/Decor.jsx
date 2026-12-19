@@ -1,92 +1,113 @@
-import { Suspense, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
+import * as THREE from "three";
 import ErrorBoundary from "../ErrorBoundary.jsx";
 import { useInView, useSectionProgress } from "../hooks.js";
+import { makeLeafGeometry } from "./leaf.js";
 
-/* 06 · Install ring — a vermilion arc, a cream slug and a cream tip that
- * turn with scroll behind the install block. It is the last piece of the
- * hero's print kit down the page. The Canvas sits inside an error boundary
- * so a blocked or failed WebGL context can never take the page down; the
- * copy simply stays on paper. */
+/* 06 · Install seal — the six-leaf mark from the manifesto dial enlarged as a
+ * printed seal on the ink sheet: five paper blades, one vermilion, with the
+ * ◎ hub cut in paper. It turns with the section and tilts a few degrees for
+ * light. The Canvas sits inside an error boundary so a blocked WebGL context
+ * leaves the ink sheet and its type intact. */
 
 const POP = "#f03a0f";
-const CREAM = "#f7f1e4";
+const CREAM = "#f3ecdf";
+const INK = "#16140e";
+const SIXTH = (Math.PI * 2) / 6;
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
-function RingAct({ progress, reduced }) {
+function SealAct({ progress, reduced }) {
   const group = useRef(null);
-  const ring = useRef(null);
-  const slug = useRef(null);
+  const spinner = useRef(null);
+  const geometry = useMemo(() => makeLeafGeometry({ depth: 0.026, bevel: 0.008 }), []);
+  useLayoutEffect(() => () => geometry.dispose(), [geometry]);
 
   useFrame((state, delta) => {
     const node = group.current;
     if (!node) return;
     if (reduced) {
-      node.rotation.set(0.32, -0.52, -0.34);
+      node.rotation.set(0.16, -0.22, -0.12);
+      if (spinner.current) spinner.current.rotation.z = 0.2;
       return;
     }
     const dt = Math.min(delta, 0.05);
     const elapsed = state.clock.elapsedTime;
-    const p = Math.min(1, Math.max(0, progress.current));
+    const p = clamp01(progress.current);
     const ease = 1 - Math.exp(-4 * dt);
     const pose = node.userData;
     pose.p = (pose.p || 0) + (p - (pose.p || 0)) * ease;
     pose.t = (pose.t || 0) + (elapsed - (pose.t || 0)) * ease;
     const q = pose.p;
     const t = pose.t;
-    node.rotation.set(0.3 + Math.sin(t * 0.35) * 0.05, -0.52 + q * 1.5, -0.34 + q * 0.6);
-    if (ring.current) {
-      ring.current.rotation.z = 0.4 + q * 0.9 + Math.sin(t * 0.3) * 0.08;
-    }
-    if (slug.current) {
-      slug.current.position.x = 0.25 - q * 0.7;
-      slug.current.position.y = -0.55 + q * 0.3;
-      slug.current.rotation.z = -0.52 - q * 0.25 + Math.sin(t * 0.45) * 0.04;
+    node.rotation.set(0.16 + Math.sin(t * 0.3) * 0.03, -0.22 + Math.sin(t * 0.24 + 0.8) * 0.04, -0.12);
+    node.scale.setScalar(0.92 + q * 0.04);
+    if (spinner.current) {
+      spinner.current.rotation.z = q * SIXTH * 1.4 + Math.sin(t * 0.22) * 0.06;
     }
   });
 
   return (
-    <group ref={group} rotation={[0.32, -0.52, -0.34]}>
-      <mesh ref={ring} rotation={[0.2, 0.1, 0.4]}>
-        <torusGeometry args={[1.72, 0.115, 24, 128, Math.PI * 1.52]} />
-        <meshStandardMaterial color={POP} roughness={0.3} metalness={0} />
+    <group ref={group} rotation={[0.16, -0.22, -0.12]} scale={0.92}>
+      <group ref={spinner}>
+        {Array.from({ length: 6 }, (_, i) => (
+          <group key={i} rotation-z={-i * SIXTH}>
+            <mesh geometry={geometry}>
+              <meshLambertMaterial color={i === 0 ? POP : CREAM} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+      {/* ◎ hub: ink disc covers the blade roots, paper ring + paper dot on top */}
+      <mesh position={[0, 0, 0.028]}>
+        <circleGeometry args={[0.068, 48]} />
+        <meshBasicMaterial color={INK} />
       </mesh>
-      <mesh ref={slug} position={[0.25, -0.55, 0.2]} rotation={[0, 0.15, -0.52]}>
-        <boxGeometry args={[2.5, 0.19, 0.19]} />
-        <meshStandardMaterial color={CREAM} roughness={0.42} metalness={0} />
+      <mesh position={[0, 0, 0.034]}>
+        <torusGeometry args={[0.062, 0.0078, 14, 56]} />
+        <meshLambertMaterial color={CREAM} />
       </mesh>
-      <mesh position={[0.2, 0.15, 0.25]}>
-        <sphereGeometry args={[0.13, 24, 24]} />
-        <meshStandardMaterial color={CREAM} roughness={0.45} metalness={0} />
+      <mesh position={[0, 0, 0.04]}>
+        <circleGeometry args={[0.023, 32]} />
+        <meshBasicMaterial color={CREAM} />
       </mesh>
     </group>
   );
 }
 
+/* Same π-calibrated lights as the dial, so cream blades read #f3ecdf and the
+ * vermilion blade #f03a0f on the ink sheet. */
 function Lights() {
   return (
     <>
-      <hemisphereLight args={["#fff7ea", "#b9a88f", 1.8]} />
-      <ambientLight intensity={0.34} />
-      <directionalLight position={[3, 4, 5]} intensity={2.1} color="#fff2df" />
-      <directionalLight position={[-4, -1, 3]} intensity={0.55} color="#ffd6bd" />
+      <ambientLight intensity={1.7} />
+      <directionalLight position={[0.6, 0.9, 2.4]} intensity={1.32} color="#fff6ea" />
+      <directionalLight position={[-1.6, 0.6, 1.4]} intensity={0.42} color="#ffe2cc" />
     </>
   );
 }
 
 export function CtaScene({ progress, reduced, active }) {
+  const camera = useMemo(() => {
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
+    cam.position.set(0, 0, 6);
+    cam.lookAt(0, 0, 0);
+    cam.manual = true;
+    cam.updateProjectionMatrix();
+    return cam;
+  }, []);
+
   return (
     <ErrorBoundary fallback={null}>
       <Canvas
         flat
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: true }}
-        camera={{ fov: 33, near: 0.1, far: 30, position: [0.15, 0.1, 5.9] }}
+        camera={camera}
         frameloop={reduced ? "demand" : active ? "always" : "never"}
       >
-        <Suspense fallback={null}>
-          <Lights />
-          <RingAct progress={progress} reduced={reduced} />
-        </Suspense>
+        <Lights />
+        <SealAct progress={progress} reduced={reduced} />
       </Canvas>
     </ErrorBoundary>
   );

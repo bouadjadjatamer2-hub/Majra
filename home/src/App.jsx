@@ -98,7 +98,7 @@ function HowSteps() {
   );
 }
 
-function Header({ lang, onToggleLang, menuOpen, setMenuOpen, stuck, firstNavRef, t }) {
+function Header({ lang, onToggleLang, menuOpen, setMenuOpen, stuck, firstNavRef, activeId, t }) {
   const toggleLabel = lang === "ar" ? "Switch to English" : "التبديل إلى العربية";
   const menuLabel = menuOpen ? t("menu.close") : t("menu.open");
 
@@ -132,12 +132,21 @@ function Header({ lang, onToggleLang, menuOpen, setMenuOpen, stuck, firstNavRef,
           </span>
         </a>
         <nav className="nav" id="nav" aria-label={t("nav.aria")}>
-          <a href="#apps" ref={firstNavRef}>
+          <a href="#manifesto" ref={firstNavRef} className={activeId === "manifesto" ? "is-active" : undefined}>
+            {t("nav.manifesto")}
+          </a>
+          <a href="#apps" className={activeId === "apps" ? "is-active" : undefined}>
             {t("nav.apps")}
           </a>
-          <a href="#standards">{t("nav.standards")}</a>
-          <a href="#how">{t("nav.how")}</a>
-          <a href="#about">{t("nav.about")}</a>
+          <a href="#standards" className={activeId === "standards" ? "is-active" : undefined}>
+            {t("nav.standards")}
+          </a>
+          <a href="#how" className={activeId === "how" ? "is-active" : undefined}>
+            {t("nav.how")}
+          </a>
+          <a href="#about" className={activeId === "about" ? "is-active" : undefined}>
+            {t("nav.about")}
+          </a>
         </nav>
         <div className="header-actions">
           <button
@@ -388,6 +397,7 @@ export default function App() {
         setMenuOpen={setMenuOpen}
         stuck={stuck}
         firstNavRef={firstNavRef}
+        activeId={activeId}
       />
 
       <main id="main" tabIndex={-1} inert={menuOpen || undefined}>

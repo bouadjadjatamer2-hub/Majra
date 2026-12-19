@@ -777,13 +777,12 @@ body.home .apps .apps-note {
 .band {
   position: relative;
   z-index: 1;
-  width: 106%;
-  margin-inline: -3%;
+  width: 100%;
+  margin-inline: 0;
   overflow: hidden;
   padding-block: clamp(0.7rem, 1.6vh, 1.1rem);
   background: var(--ink);
   color: var(--paper);
-  transform: rotate(-1.1deg) scale(1.02);
 }
 .band__track {
   display: flex;
@@ -1020,8 +1019,8 @@ body.home .cta .kicker {
 .cta-title {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 1.6rem;
+  justify-content: flex-start;
+  gap: clamp(1rem, 2.4vw, 2rem);
   margin-top: 0.9rem;
   font-family: var(--font-display);
   font-weight: 850;

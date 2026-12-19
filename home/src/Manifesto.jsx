@@ -18,63 +18,74 @@ import MarkScene from "./scenes/MarkScene.jsx";
  * WebGL the SVG star turns and prints on the same steps. */
 
 const BLADES = 6;
-/* Blades in the order the 3D star draws them, mirrored for SVG's y-down
- * coordinates: blade 0 starts up-left and turns clockwise onto 12 o'clock. */
-const SVG_ANGLES = [210, 150, 90, 30, 330, 270];
+/* The static dial is drawn in the reference mock's 470-unit space and scaled
+ * into the 224-unit viewBox, so ticks, labels and hub match the 3D blades
+ * (which use the same centre and radius scale in scenes/leaf.js). */
+const DIAL_SCALE = 224 / 470;
 const DIAL_TICKS = Array.from({ length: 60 }, (_, i) => i * 6);
+const DIAL_LABELS = Array.from({ length: BLADES }, (_, i) => {
+  const a = ((i * 60 + 30) * Math.PI) / 180;
+  const r = 176 * DIAL_SCALE;
+  return { n: String(i + 1).padStart(2, "0"), x: (Math.sin(a) * r).toFixed(2), y: (-Math.cos(a) * r).toFixed(2) };
+});
+const LEAF = "M0 -6 C 12 -70, 12 -150, 0 -196 C -12 -150, -12 -70, 0 -6 Z";
+const LEAF_LEAD = "M0 -8 C 13 -72, 13 -150, 0 -200 C -13 -150, -13 -72, 0 -8 Z";
 const pad = (n) => String(n).padStart(2, "0");
 
-function Dial() {
+/* Marks under the blades: 60 ticks (every tenth heavy) and the rule circle. */
+function DialBase() {
   return (
-    <svg className="manifesto-dial" viewBox="-112 -112 224 224" aria-hidden="true" focusable="false">
-      <circle className="dial-rule" r="97" />
-      <circle className="dial-spin" r="91" />
-      <g className="dial-ticks">
-        {DIAL_TICKS.map((angle, i) => {
-          const major = i % 5 === 0;
-          return (
-            <line
-              key={angle}
-              x1="99.5"
-              x2={major ? 106.5 : 103.5}
-              y1="0"
-              y2="0"
-              transform={`rotate(${angle})`}
-            />
-          );
-        })}
+    <svg className="manifesto-dial dial-base" viewBox="-112 -112 224 224" aria-hidden="true" focusable="false">
+      <g transform={`scale(${DIAL_SCALE})`}>
+        <g className="dial-ticks">
+          {DIAL_TICKS.map((angle, i) => (
+            <line key={angle} y1="-223" y2={i % 10 === 0 ? "-209" : "-213"} transform={`rotate(${angle})`} />
+          ))}
+        </g>
+        <circle className="dial-rule" r="196" />
       </g>
-      <path className="dial-notch" d="M0 -98.5 L-5.2 -108 L5.2 -108 Z" />
     </svg>
   );
 }
 
-function MarkSvg({ complete = false, turn = 0, lit = 0 }) {
+/* Marks over the blades: 01–06 between the leaves, the active one bold ink,
+ * then the ◎ hub (paper disc, ink ring, ink dot) covering the blade roots. */
+function DialFace({ active = 0 }) {
+  return (
+    <svg className="manifesto-dial dial-face" viewBox="-112 -112 224 224" aria-hidden="true" focusable="false">
+      {/* Labels sit outside the scale group so CSS can size them per breakpoint. */}
+      <g className="dial-labels">
+        {DIAL_LABELS.map((label, i) => (
+          <text key={label.n} x={label.x} y={label.y} dy="0.35em" className={i === active ? "is-active" : undefined}>
+            {label.n}
+          </text>
+        ))}
+      </g>
+      <g className="dial-hub" transform={`scale(${DIAL_SCALE})`}>
+        <circle r="17" />
+        <circle r="5.5" className="dial-hub__dot" />
+      </g>
+    </svg>
+  );
+}
+
+/* SVG fallback and reduced-motion plate: same leaf silhouette, pointing up
+ * for the active clause, five ink leaves and one vermilion. */
+function MarkSvg({ active = 0 }) {
   return (
     <svg className="mark-svg" viewBox="-112 -112 224 224" aria-hidden="true" focusable="false">
-      <g className="mark-svg__star" style={complete ? undefined : { transform: `rotate(${turn}deg)` }}>
-        <g className="mark-svg__ghost">
-          {SVG_ANGLES.map((angle) => (
-            <line key={angle} x1="7" y1="0" x2="87" y2="0" transform={`rotate(${angle})`} />
-          ))}
-        </g>
-        <g className="mark-svg__lit">
-          {SVG_ANGLES.map((angle, i) => (
-            <line
-              key={angle}
-              x1="7"
-              y1="0"
-              x2="87"
-              y2="0"
-              transform={`rotate(${angle})`}
-              pathLength="1"
-              style={{ "--b": complete || lit > i ? 1 : 0 }}
+      <g className="mark-svg__star" style={{ transform: `rotate(${-active * 60}deg)` }}>
+        <g transform={`scale(${DIAL_SCALE})`}>
+          {Array.from({ length: BLADES }, (_, i) => (
+            <path
+              key={i}
+              className={`mark-svg__blade${i === active ? " is-active" : ""}`}
+              d={i === active ? LEAF_LEAD : LEAF}
+              transform={`rotate(${i * 60})`}
             />
           ))}
         </g>
-        <circle className="mark-svg__ring" r="51.4" pathLength="100" transform="rotate(43)" />
       </g>
-      <circle className="mark-svg__hub" r="7.6" />
     </svg>
   );
 }
@@ -378,16 +389,19 @@ export default function Manifesto({ reduced, onSeek }) {
 
             <div className="manifesto-art">
               <div className="mark-stage" ref={stageRef}>
-                <Dial />
+                <DialBase />
                 {reduced ? (
-                  <MarkSvg complete />
+                  <MarkSvg active={0} />
                 ) : svgMark ? (
-                  <MarkSvg turn={60 * (active + 1)} lit={active + 1} />
+                  <MarkSvg active={active} />
                 ) : (
-                  <ErrorBoundary fallback={null} onError={() => setFailed(true)}>
-                    <MarkScene state={state} pointer={pointer} active={inView} />
-                  </ErrorBoundary>
+                  <div className="mark-canvas">
+                    <ErrorBoundary fallback={null} onError={() => setFailed(true)}>
+                      <MarkScene state={state} pointer={pointer} active={inView} />
+                    </ErrorBoundary>
+                  </div>
                 )}
+                <DialFace active={reduced ? -1 : active} />
                 {!reduced && (
                   <button
                     type="button"
