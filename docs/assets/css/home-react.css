@@ -190,24 +190,22 @@ html.has-js body.home [data-reveal].is-in {
   transform: none;
 }
 
-/* ---------- 01 · Manifesto — the press dial ----------
-   One clause at a time. On desktop the stage pins for a short 6 × 44px
-   travel and Manifesto.jsx takes over the wheel: each notch (one trackpad
-   gesture) steps exactly one clause, which stamps in word by word, draws
-   its rule, prints one blade and snaps the star 60°. The tick past either
-   end releases to normal scrolling, so no gesture is spent on dead pin.
-   The 3D star follows with springs, the SVG fallback with CSS transitions.
-   Reduced motion renders the static broadsheet. */
+/* ---------- 01 · Manifesto — the press sheet ----------
+   All six clauses print together like a broadside, so the manifesto reads
+   whole without any interaction. Picking a clause (pointer travel, tap,
+   keyboard focus, or the mark for the next one) inks that row, turns the
+   leaf dial one 60° blade with springs, and pops the readout. Native
+   scrolling only: no pin, no wheel capture. Without WebGL the SVG mark
+   takes the same steps; reduced motion prints the static sheet with the
+   complete mark and no controls. */
 body.home .manifesto.chapter {
   padding: 0;
   border-top: 0;
-}
-.manifesto-pin {
-  position: relative;
+  container-type: inline-size;
 }
 .manifesto-frame {
-  --mf-top: calc(60px + clamp(0.9rem, 4.2vh, 2.6rem));
-  --mf-bottom: clamp(1.2rem, 3.6vh, 2.4rem);
+  --mf-top: clamp(2rem, 4.8vh, 3.2rem);
+  --mf-bottom: 0px;
   position: relative;
   width: min(100% - var(--gutter) * 2, var(--wrap));
   margin-inline: auto;
@@ -224,21 +222,18 @@ body.home .manifesto.chapter {
 }
 .manifesto-crop--tl,
 .manifesto-crop--tr {
-  top: calc(var(--mf-top) - 9px);
+  top: calc(var(--mf-top) - 11px);
   border-top-width: 1px;
 }
 .manifesto-crop--bl,
 .manifesto-crop--br {
-  bottom: calc(var(--mf-bottom) - 9px);
-  border-bottom-width: 1px;
+  display: none;
 }
-.manifesto-crop--tl,
-.manifesto-crop--bl {
+.manifesto-crop--tl {
   inset-inline-start: -9px;
   border-inline-start-width: 1px;
 }
-.manifesto-crop--tr,
-.manifesto-crop--br {
+.manifesto-crop--tr {
   inset-inline-end: -9px;
   border-inline-end-width: 1px;
 }
@@ -247,9 +242,9 @@ body.home .manifesto.chapter {
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  padding-bottom: clamp(0.7rem, 1.7vh, 1rem);
+  padding-bottom: clamp(0.7rem, 1.5vh, 0.95rem);
   border-bottom: 1px solid var(--rule-strong);
-  margin-bottom: clamp(1rem, 3.4vh, 2.2rem);
+  margin-bottom: clamp(1.1rem, 2.8vh, 1.9rem);
 }
 .manifesto-folio {
   font-family: var(--font-mono);
@@ -266,279 +261,177 @@ body.home .manifesto.chapter {
 }
 
 .manifesto-body {
-  flex: 1;
-  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  align-items: stretch;
-  column-gap: clamp(1.5rem, 4vw, 4.5rem);
+  align-items: center;
+  column-gap: clamp(1.5rem, 4vw, 4rem);
+  padding-bottom: clamp(1.2rem, 3.2vh, 2.2rem);
 }
 .manifesto-copy {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  align-items: stretch;
-  gap: clamp(1rem, 2.6vh, 1.8rem);
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  height: 100%;
 }
-.manifesto-list {
-  align-self: center;
+.manifesto-leads {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-stretch: 72%;
+  font-size: clamp(2.2rem, min(3.9vw, 5.2vh), 3.6rem);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.manifesto-leads span {
+  display: block;
+}
+.manifesto-leads .is-pop {
+  color: var(--pop-text);
+}
+[dir="rtl"] .manifesto-leads {
+  font-family: "IBM Plex Sans Arabic", var(--font-display);
+  font-stretch: 100%;
+  font-weight: 800;
+  font-size: clamp(1.9rem, min(3.4vw, 4.6vh), 3rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+.manifesto-rule {
+  display: block;
+  width: 100%;
+  height: 2px;
+  margin-block: clamp(0.7rem, 1.7vh, 1.1rem);
+  background: var(--ink);
 }
 
-/* The six clauses share one grid cell so only the active clause shows and
-   the block never jumps height between clauses. */
+/* The press list: six numbered clauses, all readable, one active. */
 .manifesto-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
   min-width: 0;
 }
-.manifesto-clause {
-  grid-area: 1 / 1;
-  align-self: start;
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  align-items: start;
-  min-width: 0;
+.manifesto-row {
   position: relative;
-  padding-bottom: clamp(0.5rem, 1.5vh, 0.95rem);
-  opacity: 0;
-  transform: translate3d(0, -0.3em, 0);
-  transition: opacity 0.16s ease-in, transform 0.16s ease-in;
-  pointer-events: none;
+  border-bottom: 1px solid var(--rule);
 }
-.manifesto.is-rev .manifesto-clause:not(.is-active) {
-  transform: translate3d(0, 0.3em, 0);
+.manifesto-row:last-child {
+  border-bottom-color: var(--rule-strong);
 }
-.manifesto-clause.is-active {
-  opacity: 1;
-  transform: none;
-  transition: none;
-  pointer-events: auto;
-}
-/* A rule is drawn under each clause as it stamps in. */
-.manifesto-clause::after {
+.manifesto-row::before {
   content: "";
   position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--ink);
-  transform: scaleX(0);
-  opacity: 0;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--pop);
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
 }
-[dir="rtl"] .manifesto-clause::after {
-  transform-origin: 100% 50%;
+.manifesto-row[data-active]::before {
+  transform: scaleY(1);
 }
-.manifesto.is-live .manifesto-clause.is-active::after {
-  animation: manifesto-rule 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both;
+.manifesto-row__in {
+  display: grid;
+  grid-template-columns: 3.15rem minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.2rem;
+  width: 100%;
+  margin: 0;
+  padding-block: clamp(0.65rem, 1.15vh, 0.72rem);
+  padding-inline: 0.95rem 0.75rem;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.22s linear;
 }
-@keyframes manifesto-rule {
-  from {
-    transform: scaleX(0);
-    opacity: 1;
+button.manifesto-row__in {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  button.manifesto-row__in:hover {
+    background-color: rgba(22, 20, 14, 0.04);
   }
-  to {
-    transform: scaleX(1);
-    opacity: 1;
-  }
+}
+.manifesto-row[data-active] .manifesto-row__in {
+  background-color: rgba(240, 58, 15, 0.06);
+}
+button.manifesto-row__in:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
 }
 .manifesto-index {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.42rem;
-  padding-top: 0.8em;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.14em;
-  color: var(--pop-text);
+  display: inline-block;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 74%;
+  font-size: clamp(1.18rem, 1.7vw, 1.6rem);
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--muted);
   white-space: nowrap;
+  transition: color 0.2s linear;
 }
-.manifesto-index::before {
-  content: "";
-  width: 0.42rem;
-  height: 0.42rem;
-  background: var(--pop);
+.manifesto-row[data-active] .manifesto-index {
+  color: var(--pop-text);
 }
-[dir="rtl"] .manifesto-index {
-  padding-top: 0.55em;
-}
-.manifesto.is-live .manifesto-clause.is-active .manifesto-index {
-  animation: manifesto-index 0.52s cubic-bezier(0.2, 1.35, 0.4, 1) both;
-}
-@keyframes manifesto-index {
-  0% {
-    opacity: 0;
-    transform: scale(2.1) rotate(-10deg);
-  }
-  62% {
-    opacity: 1;
-    transform: scale(0.94) rotate(2deg);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-.manifesto-line {
-  margin: 0;
-  perspective: 800px;
+.manifesto-clause {
+  display: block;
+  min-width: 0;
   font-family: var(--font-display);
   font-weight: 650;
   font-stretch: 88%;
-  font-size: clamp(2.25rem, min(5.1vw, 7.7vh), 5.2rem);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  text-transform: none;
+  font-size: clamp(1.15rem, min(2.1vw, 3.2vh), 1.85rem);
+  line-height: 1.08;
+  letter-spacing: -0.012em;
   color: var(--ink);
   text-wrap: balance;
 }
-[dir="rtl"] .manifesto-line {
+[dir="rtl"] .manifesto-clause {
   font-family: "IBM Plex Sans Arabic", var(--font-body);
   font-stretch: 100%;
   font-weight: 600;
-  font-size: clamp(1.7rem, min(3.9vw, 6.4vh), 3.9rem);
-  line-height: 1.42;
+  font-size: clamp(1.02rem, min(1.9vw, 2.8vh), 1.6rem);
+  line-height: 1.45;
   letter-spacing: 0;
   text-wrap: pretty;
 }
-.manifesto-line .w {
-  display: inline-block;
-  color: var(--ink);
-  transform-origin: 50% 100%;
-  backface-visibility: hidden;
+html.has-js body.home .manifesto-leads[data-reveal] {
+  transition-delay: 40ms;
 }
-/* The clause is wiped in like a squeegee pass while each word flips up off
-   the paper, so a wheel tick reads as one printed sheet replacing the last. */
-.manifesto.is-live .manifesto-clause.is-active .manifesto-line {
-  animation: manifesto-wipe 0.5s cubic-bezier(0.3, 0.9, 0.2, 1) both;
+html.has-js body.home .manifesto-rule[data-reveal] {
+  transition-delay: 80ms;
 }
-[dir="rtl"] .manifesto.is-live .manifesto-clause.is-active .manifesto-line {
-  animation-name: manifesto-wipe-rtl;
+html.has-js body.home .manifesto-row[data-reveal] {
+  transition-delay: calc(100ms + var(--ri, 0) * 42ms);
 }
-.manifesto.is-live .manifesto-clause.is-active .w {
-  animation: manifesto-word 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--wi, 0) * 26ms);
-}
-.manifesto.is-live.is-rev .manifesto-clause.is-active .w {
-  animation-name: manifesto-word-back;
-}
-@keyframes manifesto-wipe {
-  from {
-    clip-path: inset(-0.55em 100% -0.35em -0.12em);
-  }
-  to {
-    clip-path: inset(-0.55em -0.12em -0.35em -0.12em);
-  }
-}
-@keyframes manifesto-wipe-rtl {
-  from {
-    clip-path: inset(-0.55em -0.12em -0.35em 100%);
-  }
-  to {
-    clip-path: inset(-0.55em -0.12em -0.35em -0.12em);
-  }
-}
-@keyframes manifesto-word {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 0.6em, -60px) rotateX(-72deg) scale(0.94);
-  }
-  55% {
-    opacity: 1;
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes manifesto-word-back {
-  from {
-    opacity: 0;
-    transform: translate3d(0, -0.6em, -60px) rotateX(72deg) scale(0.94);
-  }
-  55% {
-    opacity: 1;
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+html.has-js body.home .manifesto-art[data-reveal] {
+  transition-delay: 150ms;
 }
 
-/* Step controls: prev / next arrows and the wheel / tap hint. */
-.manifesto-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.55rem 0.7rem;
-  padding-inline-start: 2.5rem;
-}
-.manifesto-nav {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.65rem;
-  height: 2.65rem;
-  padding: 0;
-  border: 1px solid var(--rule-strong);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--ink);
-  cursor: pointer;
-  transition: background-color 0.2s linear, color 0.2s linear, border-color 0.2s linear, opacity 0.2s linear;
-}
-.manifesto-nav svg {
-  width: 1.05rem;
-  height: 1.05rem;
-  display: block;
-}
-.manifesto-nav:hover:not(:disabled) {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
-}
-.manifesto-nav:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-[dir="rtl"] .manifesto-nav svg {
-  transform: scaleX(-1);
-}
-.manifesto-hint {
-  margin: 0;
-  margin-inline-start: 0.4rem;
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.manifesto-hint__touch {
-  display: none;
-}
-[dir="rtl"] .manifesto-hint {
-  font-family: "IBM Plex Sans Arabic", var(--font-body);
-  font-size: 0.78rem;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-/* Dial column: rotating tick ring, registration notch, star (R3F or SVG),
-   step meter, readout. */
+/* Dial column: labeled tick ring, leaf star (R3F or SVG), caption,
+   meter and readout. */
 .manifesto-art {
+  --art-w: min(100%, 25rem, 44vh);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(0.5rem, 1.5vh, 0.9rem);
+  gap: clamp(0.4rem, 1.1vh, 0.7rem);
   min-width: 0;
 }
 .mark-stage {
   position: relative;
   flex: none;
-  width: min(100%, 31rem, 54vh, calc(100vh - 19rem));
+  width: var(--art-w);
   aspect-ratio: 1 / 1;
   isolation: isolate;
 }
@@ -580,6 +473,7 @@ body.home .manifesto.chapter {
   display: block;
   pointer-events: none;
 }
+
 /* Dial marks: ticks + rule sit under the blades, 01–06 + ◎ hub over them. */
 .manifesto-dial {
   position: absolute;
@@ -615,6 +509,7 @@ body.home .manifesto.chapter {
   letter-spacing: 0.03em;
   fill: var(--muted);
   text-anchor: middle;
+  transition: fill 0.2s linear;
 }
 .manifesto-dial .dial-labels text.is-active {
   fill: var(--ink);
@@ -645,7 +540,7 @@ body.home .manifesto.chapter {
   /* The viewBox is centred on 0 0, and Chromium resolves this origin in user
      units (50% 50% lands on the bottom-right corner, not the centre). */
   transform-origin: 0 0;
-  transition: transform 0.7s cubic-bezier(0.3, 1.22, 0.45, 1);
+  transition: transform 0.68s cubic-bezier(0.3, 1.22, 0.45, 1);
 }
 .mark-svg__blade {
   fill: var(--ink);
@@ -655,29 +550,48 @@ body.home .manifesto.chapter {
   fill: var(--pop);
 }
 
-/* Meter: six 28px-tall tick buttons; passed and current clauses print in
-   vermilion and the current tick stands taller. */
+.manifesto-figcap {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  line-height: 1.85;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+}
+.manifesto-figcap b {
+  color: var(--ink);
+  font-weight: 500;
+}
+[dir="rtl"] .manifesto-figcap {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: 0.76rem;
+  line-height: 1.75;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Meter: six ticks; passed clauses print in ink and the current one stands
+   taller in vermilion. Decorative: the clauses themselves are the controls. */
 .manifesto-meter {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 0.3rem;
-  width: min(100%, 22rem);
-  margin-top: 0.1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  width: auto;
+  max-width: 100%;
+  margin-top: 0;
 }
 .manifesto-tick {
   position: relative;
+  flex: none;
   display: block;
-  width: 100%;
-  height: 28px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  -webkit-tap-highlight-color: transparent;
+  width: 1.4rem;
+  height: 0.9rem;
+  transition: width 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-button.manifesto-tick {
-  cursor: pointer;
+.manifesto-tick.is-active {
+  width: 2.75rem;
 }
 .manifesto-tick::before {
   content: "";
@@ -691,11 +605,11 @@ button.manifesto-tick {
     margin-top 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .manifesto-tick.is-done::before {
-  background: var(--pop);
+  background: var(--ink);
 }
 .manifesto-tick.is-active::before {
-  height: 5px;
-  margin-top: -2.5px;
+  height: 4px;
+  margin-top: -2px;
   background: var(--pop);
 }
 .manifesto.is-live .manifesto-tick.is-active::before {
@@ -711,16 +625,7 @@ button.manifesto-tick {
     opacity: 1;
   }
 }
-button.manifesto-tick:hover::before {
-  background: var(--ink);
-}
-button.manifesto-tick.is-active:hover::before {
-  background: var(--pop);
-}
-button.manifesto-tick:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
+
 .manifesto-readout {
   display: flex;
   align-items: baseline;
@@ -733,6 +638,9 @@ button.manifesto-tick:focus-visible {
   display: inline-flex;
   align-items: baseline;
   gap: 0.4rem;
+  /* Numerals always read 01 / 06, not 06 / 01 in RTL. */
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 .manifesto.is-live .manifesto-readout__count b {
   animation: manifesto-count 0.5s cubic-bezier(0.2, 1.2, 0.3, 1) both;
@@ -762,6 +670,19 @@ button.manifesto-tick:focus-visible {
   letter-spacing: 0.16em;
   color: var(--muted);
 }
+.manifesto.is-live .manifesto-readout__tag {
+  animation: manifesto-tag 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes manifesto-tag {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .manifesto-readout__tag {
   font-size: 0.67rem;
   letter-spacing: 0.2em;
@@ -789,76 +710,130 @@ button.manifesto-tick:focus-visible {
   border: 0;
 }
 
-/* Desktop: the stage pins for six short bands (6 × 44px) and then hands
-   straight over to the vermilion catalog. */
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  body.home .manifesto.chapter {
-    --m-step: 44px;
-    height: calc(100vh + var(--m-step) * 6);
-    height: calc(100svh + var(--m-step) * 6);
-  }
-  .manifesto-pin {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    height: 100svh;
-    overflow: hidden;
-  }
-  .manifesto-frame {
-    height: 100%;
-  }
+/* Next-band: full bleed at the foot of the press sheet. */
+.manifesto-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100cqw;
+  margin-inline: calc(50% - 50cqw);
+  margin-top: auto;
+  min-height: clamp(4.2rem, 8vh, 5.6rem);
+  padding: 0.7rem max(var(--gutter), calc((100cqw - var(--wrap)) / 2));
+  border-top: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color 0.2s linear;
+}
+.manifesto-next:hover {
+  background: #f5efe3;
+}
+.manifesto-next:focus-visible {
+  outline: 2px solid var(--pop-text);
+  outline-offset: -4px;
+}
+.manifesto-next__left {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem clamp(0.8rem, 2vw, 1.6rem);
+  min-width: 0;
+}
+.manifesto-next__k {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.manifesto-next__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 80%;
+  font-size: clamp(1.2rem, 2.3vw, 2.1rem);
+  line-height: 1;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.manifesto-next__title em {
+  font-style: normal;
+  color: var(--pop-text);
+}
+.manifesto-next__keep {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+}
+[dir="rtl"] .manifesto-next__k,
+[dir="rtl"] .manifesto-next__keep {
+  font-family: "IBM Plex Sans Arabic", var(--font-body);
+  font-size: 0.78rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[dir="rtl"] .manifesto-next__title {
+  font-family: "IBM Plex Sans Arabic", var(--font-display);
+  font-stretch: 100%;
+  font-size: clamp(1.1rem, 2vw, 1.8rem);
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
-/* Tablet / phone: no pin. The deck steps by its own controls; the copy comes
-   first and the dial sits right below it so tapping the mark is visible. */
+/* Tablet / phone: one column, the clauses come first and the dial follows. */
 @media (max-width: 1023px) {
   .manifesto-frame {
-    --mf-top: clamp(2.6rem, 7vh, 4.2rem);
-    --mf-bottom: clamp(2.2rem, 6vh, 3.4rem);
+    --mf-top: clamp(2.2rem, 6vh, 3.6rem);
   }
   .manifesto-crop {
     display: none;
   }
+  .manifesto-head {
+    margin-bottom: clamp(1.1rem, 2.8vh, 1.8rem);
+  }
   .manifesto-body {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: clamp(1.2rem, 4vh, 2.2rem);
-  }
-  .manifesto-copy {
-    gap: 1.15rem;
-  }
-  .manifesto-line {
-    font-size: clamp(1.9rem, 7.2vw, 3rem);
-    line-height: 1.04;
-  }
-  [dir="rtl"] .manifesto-line {
-    font-size: clamp(1.55rem, 6.4vw, 2.6rem);
-    line-height: 1.42;
-  }
-  .manifesto-clause {
-    grid-template-columns: 2rem minmax(0, 1fr);
-  }
-  .manifesto-index {
-    gap: 0.34rem;
-    font-size: 0.58rem;
-    padding-top: 0.6em;
-  }
-  .manifesto-controls {
-    padding-inline-start: 2rem;
-  }
-  .manifesto-hint__wheel {
-    display: none;
-  }
-  .manifesto-hint__touch {
-    display: inline;
-  }
-  .mark-stage {
-    width: min(62vw, 19rem, 40vh);
+    row-gap: clamp(1.4rem, 4.2vh, 2.2rem);
   }
   .manifesto-art {
-    gap: 0.45rem;
+    --art-w: min(58vw, 17rem, 34vh);
+  }
+  .manifesto-leads {
+    font-size: clamp(2.1rem, 6.4vw, 3.1rem);
+  }
+  [dir="rtl"] .manifesto-leads {
+    font-size: clamp(1.8rem, 5.6vw, 2.7rem);
+  }
+  .manifesto-row__in {
+    grid-template-columns: 2.55rem minmax(0, 1fr);
+    padding-block: clamp(0.6rem, 1.7vh, 0.92rem);
+    padding-inline: 0.85rem 0.7rem;
+  }
+  .manifesto-index {
+    font-size: clamp(1.1rem, 2.4vw, 1.4rem);
+  }
+  .manifesto-clause {
+    font-size: clamp(1.06rem, 4.4vw, 1.6rem);
+    line-height: 1.12;
+  }
+  [dir="rtl"] .manifesto-clause {
+    font-size: clamp(1.02rem, 4vw, 1.45rem);
+    line-height: 1.45;
   }
 }
-
+@media (min-width: 620px) and (max-width: 1023px) {
+  .manifesto-art {
+    --art-w: min(46vw, 18rem, 32vh);
+  }
+}
 @media (max-width: 620px) {
   .manifesto-head {
     flex-direction: column;
@@ -870,52 +845,24 @@ button.manifesto-tick:focus-visible {
     letter-spacing: 0.14em;
   }
 }
+@media (max-width: 720px) {
+  .manifesto-next {
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    padding-block: 0.85rem;
+  }
+  .manifesto-next__keep {
+    display: none;
+  }
+}
 
-/* Reduced motion: static broadsheet — no pin, all six clauses listed in ink,
-   complete SVG mark, no controls. Manifesto.jsx does not mount the canvas. */
-body.home .manifesto.chapter.is-reduced {
-  height: auto;
-}
-.manifesto.is-reduced .manifesto-pin {
-  position: relative;
-  height: auto;
-  overflow: visible;
-}
-.manifesto.is-reduced .manifesto-copy {
-  gap: 0;
-}
-.manifesto.is-reduced .manifesto-list {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(0.2rem, 0.9vh, 0.6rem);
-}
-.manifesto.is-reduced .manifesto-clause {
-  grid-area: auto;
-  opacity: 1;
-  transform: none;
-  transition: none;
-  pointer-events: auto;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  padding-bottom: clamp(0.2rem, 0.9vh, 0.6rem);
-  border-bottom: 1px solid var(--rule);
-}
-.manifesto.is-reduced .manifesto-clause::after {
+/* Reduced motion: static broadsheet — all six clauses in ink, complete SVG
+   mark, no controls, no selection tint. */
+.manifesto.is-reduced .manifesto-row::before {
   display: none;
 }
-.manifesto.is-reduced .manifesto-index {
-  color: var(--ink);
-  padding-top: 0.72em;
-}
-.manifesto.is-reduced .manifesto-index::before {
-  background: var(--pop);
-}
-.manifesto.is-reduced .manifesto-line {
-  font-size: clamp(1.5rem, min(3.5vw, 5.3vh), 3.6rem);
-  line-height: 1.02;
-}
-[dir="rtl"] .manifesto.is-reduced .manifesto-line {
-  font-size: clamp(1.35rem, min(3.1vw, 4.6vh), 3.1rem);
-  line-height: 1.5;
+.manifesto.is-reduced .manifesto-row .manifesto-index {
+  color: var(--pop-text);
 }
 .manifesto.is-reduced .mark-svg__star,
 .manifesto.is-reduced .mark-svg__blade {

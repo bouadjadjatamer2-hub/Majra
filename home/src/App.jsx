@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Lenis from "lenis";
 import { LangContext, translate, useT } from "./lang.js";
 import { useReducedMotion, useInView } from "./hooks.js";
@@ -378,15 +378,6 @@ export default function App() {
     return () => observer.disconnect();
   }, [reduced]);
 
-  const seek = useCallback(
-    (top) => {
-      const lenis = lenisRef.current;
-      if (lenis) lenis.scrollTo(top, { duration: 0.7 });
-      else window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
-    },
-    [reduced]
-  );
-
   const toggleLang = () => setLang((current) => (current === "ar" ? "en" : "ar"));
 
   const value = useMemo(() => ({ lang, t: (key) => translate(lang, key) }), [lang]);
@@ -412,7 +403,7 @@ export default function App() {
         <Hero reduced={reduced} />
 
         {/* ================= 01 · MANIFESTO ================= */}
-        <Manifesto reduced={reduced} onSeek={seek} />
+        <Manifesto reduced={reduced} />
 
         {/* ================= 02 · APPS ================= */}
         <section

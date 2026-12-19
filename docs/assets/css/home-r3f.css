@@ -1,7 +1,7 @@
 /* ==========================================================================
    Asraab home — fused print edition. Loaded after home.css + home-react.css.
    Five cues on one sheet: 09 Night Edition hero + 05 vermilion band & gates
-   + 08 torn paper sheet & sticker + 07 ink gather + 04 manifesto leads
+   + 08 torn paper sheet & sticker + 07 ink gather
    + 03 numbers-first receipt. Only overrides what those layers need; the
    shared tokens, type and sections stay where they are.
    ========================================================================== */
@@ -736,295 +736,6 @@ html.has-js:not(.reveal-fallback) .hero-line--two .hero-line__in {
 }
 
 /* ==========================================================================
-   01 · MANIFESTO — 04 Manifesto Leads
-   ========================================================================== */
-body.home .manifesto.chapter {
-  container-type: inline-size;
-}
-.manifesto-crop--bl,
-.manifesto-crop--br {
-  display: none;
-}
-body.home .manifesto .manifesto-frame {
-  --mf-bottom: 0px;
-  padding-bottom: 0;
-}
-.manifesto-body {
-  align-items: center;
-  padding-bottom: clamp(1rem, 2.6vh, 1.8rem);
-}
-.manifesto-copy {
-  height: auto;
-  align-self: center;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  min-width: 0;
-}
-.manifesto-leads {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-stretch: 72%;
-  font-size: clamp(3.2rem, 8vw, 7.9rem);
-  line-height: 0.86;
-  letter-spacing: -0.025em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.manifesto-leads span {
-  display: block;
-}
-.manifesto-leads .is-pop {
-  color: var(--pop-text);
-}
-[dir="rtl"] .manifesto-leads {
-  font-family: "IBM Plex Sans Arabic", var(--font-display);
-  font-stretch: 100%;
-  font-weight: 800;
-  font-size: clamp(2.4rem, 6.4vw, 5.4rem);
-  line-height: 1.22;
-  letter-spacing: -0.01em;
-  text-transform: none;
-}
-.manifesto-rule {
-  display: block;
-  width: min(100%, 36.8rem);
-  height: 1.5px;
-  margin: clamp(0.9rem, 2.2vh, 1.5rem) 0 clamp(0.8rem, 2vh, 1.3rem);
-  background: var(--ink);
-}
-.manifesto-copy .manifesto-list {
-  align-self: stretch;
-  width: 100%;
-  flex: none;
-}
-.manifesto-clause {
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: clamp(0.9rem, 1.6vw, 1.35rem);
-  padding-bottom: clamp(0.5rem, 1.4vh, 0.85rem);
-}
-.manifesto-clause::after {
-  height: 1px;
-  background: var(--ink);
-}
-.manifesto-index {
-  display: inline-block;
-  padding-top: 0.12em;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-stretch: 74%;
-  font-size: clamp(1.5rem, 2.1vw, 1.95rem);
-  line-height: 1;
-  letter-spacing: 0;
-  color: var(--pop-text);
-}
-.manifesto-index::before {
-  display: none;
-}
-.manifesto-clause__body {
-  min-width: 0;
-}
-.manifesto-title {
-  margin: 0 0 0.32rem;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-stretch: 84%;
-  font-size: clamp(1.3rem, 2.05vw, 1.9rem);
-  line-height: 1.05;
-  letter-spacing: 0;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-[dir="rtl"] .manifesto-title {
-  font-family: "IBM Plex Sans Arabic", var(--font-display);
-  font-stretch: 100%;
-  font-size: clamp(1.15rem, 1.8vw, 1.6rem);
-  line-height: 1.4;
-  text-transform: none;
-}
-.manifesto-line .w {
-  color: inherit;
-}
-.manifesto-line {
-  max-width: 37rem;
-  margin: 0;
-  font-family: var(--font-body);
-  font-weight: 500;
-  font-stretch: 100%;
-  font-size: clamp(0.96rem, 1.12vw, 1.08rem);
-  line-height: 1.56;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink-soft);
-  text-wrap: pretty;
-  perspective: none;
-}
-[dir="rtl"] .manifesto-line {
-  font-family: "IBM Plex Sans Arabic", var(--font-body);
-  font-size: clamp(0.96rem, 1.12vw, 1.1rem);
-  line-height: 1.8;
-  font-weight: 500;
-}
-.manifesto-controls {
-  margin-top: clamp(1rem, 2.4vh, 1.6rem);
-  padding-inline-start: 0;
-  gap: 0.5rem 0.65rem;
-}
-.manifesto-controls .manifesto-nav:first-child {
-  display: inline-flex;
-}
-.manifesto-nav--next {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
-}
-.manifesto-nav--next:hover:not(:disabled) {
-  background: var(--pop-text);
-  border-color: var(--pop-text);
-  color: #fbf4e7;
-}
-
-/* Dial column: figure caption, ticks, readout */
-.manifesto-art {
-  gap: clamp(0.45rem, 1.3vh, 0.8rem);
-}
-.manifesto-figcap {
-  margin: 0.1rem 0 0;
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  line-height: 1.85;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--muted);
-  text-align: center;
-}
-.manifesto-figcap b {
-  color: var(--ink);
-  font-weight: 500;
-}
-[dir="rtl"] .manifesto-figcap {
-  font-family: "IBM Plex Sans Arabic", var(--font-body);
-  font-size: 0.76rem;
-  line-height: 1.75;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.manifesto-meter {
-  display: flex;
-  align-items: center;
-  gap: 0.38rem;
-  width: auto;
-  max-width: 100%;
-  margin-top: 0;
-}
-.manifesto-tick {
-  flex: none;
-  width: 1.4rem;
-  height: 1.9rem;
-  transition: width 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.manifesto-tick.is-active {
-  width: 2.75rem;
-}
-.manifesto-tick::before {
-  inset-inline: 0;
-  top: 50%;
-  height: 3px;
-  margin-top: -1.5px;
-}
-.manifesto-tick.is-done::before {
-  background: var(--ink);
-}
-.manifesto-tick.is-active::before {
-  height: 4px;
-  margin-top: -2px;
-  background: var(--pop);
-}
-button.manifesto-tick:hover::before {
-  background: var(--pop);
-}
-
-/* 04 Next-band: full bleed at the foot of the press stage */
-.manifesto-next {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100cqw;
-  margin-inline: calc(50% - 50cqw);
-  margin-top: auto;
-  min-height: clamp(4.2rem, 9.4vh, 6rem);
-  padding: 0.7rem max(var(--gutter), calc((100cqw - var(--wrap)) / 2));
-  border-top: 1.5px solid var(--ink);
-  background: var(--paper);
-  color: var(--ink);
-  text-decoration: none;
-  transition: background-color 0.2s linear;
-}
-.manifesto-next:hover {
-  background: #f5efe3;
-}
-.manifesto-next:focus-visible {
-  outline: 2px solid var(--pop-text);
-  outline-offset: -4px;
-}
-.manifesto-next__left {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.35rem clamp(0.8rem, 2vw, 1.6rem);
-  min-width: 0;
-}
-.manifesto-next__k {
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.17em;
-  text-transform: uppercase;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.manifesto-next__title {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-stretch: 80%;
-  font-size: clamp(1.2rem, 2.3vw, 2.1rem);
-  line-height: 1;
-  letter-spacing: -0.005em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.manifesto-next__title em {
-  font-style: normal;
-  color: var(--pop-text);
-}
-.manifesto-next__keep {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink);
-  white-space: nowrap;
-}
-[dir="rtl"] .manifesto-next__k,
-[dir="rtl"] .manifesto-next__keep {
-  font-family: "IBM Plex Sans Arabic", var(--font-body);
-  font-size: 0.78rem;
-  letter-spacing: 0;
-  text-transform: none;
-}
-[dir="rtl"] .manifesto-next__title {
-  font-family: "IBM Plex Sans Arabic", var(--font-display);
-  font-stretch: 100%;
-  font-size: clamp(1.1rem, 2vw, 1.8rem);
-  line-height: 1.35;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-/* ==========================================================================
    02 · CATALOG — 3D crates beside the title
    ========================================================================== */
 body.home .apps .apps-head {
@@ -1308,9 +1019,6 @@ body.home .standards .standards-title {
   body.home .hero .hero-marks {
     display: none;
   }
-  .manifesto-leads {
-    font-size: clamp(2.8rem, 9.4vw, 5rem);
-  }
   .standards-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: clamp(1.6rem, 5vw, 2.4rem);
@@ -1401,17 +1109,6 @@ body.home .standards .standards-title {
   .hero-tape--b {
     display: none;
   }
-  .manifesto.is-reduced .manifesto-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .manifesto-next {
-    flex-wrap: wrap;
-    gap: 0.35rem 1rem;
-    padding-block: 0.85rem;
-  }
-  .manifesto-next__keep {
-    display: none;
-  }
   .standards-top {
     flex-direction: column;
     align-items: flex-start;
@@ -1464,66 +1161,6 @@ body.home .standards .standards-title {
   }
 }
 
-/* Reduced motion: static broadsheet — compact 2-column clauses + dial, no pin */
-.manifesto.is-reduced .manifesto-body {
-  align-items: center;
-  padding-bottom: clamp(1.6rem, 4vh, 2.6rem);
-}
-.manifesto.is-reduced .manifesto-leads {
-  font-size: clamp(2.8rem, 6.2vw, 5.6rem);
-}
-.manifesto.is-reduced .manifesto-rule {
-  margin-block: clamp(0.8rem, 2vh, 1.2rem);
-}
-.manifesto.is-reduced .manifesto-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem clamp(1.2rem, 2.6vw, 2.2rem);
-}
-.manifesto.is-reduced .manifesto-clause {
-  grid-area: auto;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  opacity: 1;
-  transform: none;
-  transition: none;
-  pointer-events: auto;
-  padding-bottom: 0.7rem;
-  border-bottom: 1px solid var(--rule);
-}
-.manifesto.is-reduced .manifesto-clause::after {
-  display: none;
-}
-.manifesto.is-reduced .manifesto-index {
-  padding-top: 0.16em;
-  font-size: 1.05rem;
-  color: var(--pop-text);
-}
-.manifesto.is-reduced .manifesto-title {
-  margin-bottom: 0.18rem;
-  font-size: 1.1rem;
-}
-.manifesto.is-reduced .manifesto-line,
-[dir="rtl"] .manifesto.is-reduced .manifesto-line {
-  max-width: 34rem;
-  font-family: var(--font-body);
-  font-weight: 500;
-  font-stretch: 100%;
-  font-size: 0.94rem;
-  line-height: 1.55;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink-soft);
-  text-wrap: pretty;
-}
-[dir="rtl"] .manifesto.is-reduced .manifesto-line {
-  font-family: "IBM Plex Sans Arabic", var(--font-body);
-  font-size: 0.96rem;
-  line-height: 1.8;
-}
-[dir="rtl"] .manifesto.is-reduced .manifesto-title {
-  font-size: 1.05rem;
-}
-
 /* ==========================================================================
    Reduced motion: static ink, no gather layers, band at rest
    ========================================================================== */
@@ -1547,9 +1184,6 @@ body.home .standards .standards-title {
   }
   body.home .hero .hero-stamp {
     opacity: 1 !important;
-  }
-  .manifesto-tick {
-    transition: none;
   }
   html.has-js:not(.reveal-fallback) .hero-line--two .hero-line__in {
     animation: none !important;
