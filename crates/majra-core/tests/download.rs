@@ -179,10 +179,14 @@ async fn wait_progress(rx: &mut broadcast::Receiver<DownloadEvent>, id: &str) ->
             .expect("timed out waiting for progress")
             .expect("event stream closed");
         let snapshot = snapshot_of(event);
-        if snapshot.id == id
-            && snapshot.status == DownloadStatus::Downloading
-            && snapshot.downloaded_bytes > 0
-        {
+        // Connection counters advance only after the writer puts bytes on disk; the
+        // transfer total counts buffered bytes that a pause may still roll back.
+        let written: u64 = snapshot
+            .connections
+            .iter()
+            .map(|connection| connection.downloaded_bytes)
+            .sum();
+        if snapshot.id == id && snapshot.status == DownloadStatus::Downloading && written > 0 {
             return snapshot;
         }
     }
@@ -374,7 +378,7 @@ async fn pause_then_resume_keeps_integrity() {
         data.clone(),
         ServerConfig {
             ranges: true,
-            throttle: Some((16 * 1024, Duration::from_millis(2))),
+            throttle: Some((16 * 1024, Duration::from_millis(8))),
         },
     )
     .await;
@@ -397,9 +401,10 @@ async fn pause_then_resume_keeps_integrity() {
         .await
         .expect("start");
 
-    // Wait until at least one whole write chunk is on disk, so the paused snapshot has
+    // Wait until at least 2 MB have been written to disk, so the paused snapshot has
     // durable bytes to report: bytes still buffered in a worker are rolled back when the
-    // attempt is cancelled, because resume fetches them again.
+    // attempt is cancelled, because resume fetches them again. Connection counters only
+    // advance after the writer has stored a chunk.
     let progress = {
         let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
         loop {
@@ -408,9 +413,14 @@ async fn pause_then_resume_keeps_integrity() {
                 .expect("timed out waiting for progress")
                 .expect("event stream closed");
             let snapshot = snapshot_of(event);
+            let written: u64 = snapshot
+                .connections
+                .iter()
+                .map(|connection| connection.downloaded_bytes)
+                .sum();
             if snapshot.id == id
                 && snapshot.status == DownloadStatus::Downloading
-                && snapshot.downloaded_bytes >= 2 * 1024 * 1024
+                && written >= 2 * 1024 * 1024
             {
                 break snapshot;
             }
@@ -561,7 +571,7 @@ async fn history_survives_a_restart_and_resumes() {
         data.clone(),
         ServerConfig {
             ranges: true,
-            throttle: Some((16 * 1024, Duration::from_millis(2))),
+            throttle: Some((16 * 1024, Duration::from_millis(8))),
         },
     )
     .await;
