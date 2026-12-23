@@ -20,7 +20,7 @@ const RAIL = [
 const REPO_MAJRA = "https://github.com/bouadjadjatamer2-hub/Majra";
 const REPO_DROID = "https://github.com/bouadjadjatamer2-hub/DroidCrate";
 const MAJRA_SETUP =
-  "https://github.com/bouadjadjatamer2-hub/Majra/releases/download/v2.0.4/Majra_2.0.4_x64-setup.exe";
+  "https://github.com/bouadjadjatamer2-hub/Majra/releases/download/v3.0.0/Majra_3.0.0_x64-setup.exe";
 
 function ArrowUpRight({ strokeWidth = 1.6 }) {
   return (
@@ -443,7 +443,7 @@ export default function App() {
                   <span className="app-row__num">01</span>
                   <span className="app-row__name">Majra</span>
                   <span className="app-row__desc">{t("app.majra.tagline")}</span>
-                  <span className="app-row__meta">v2.0.4 · 2.9 MB · MIT</span>
+                  <span className="app-row__meta">v3.0.0 · 5.2 MB · MIT</span>
                   <span className="app-row__arrow" aria-hidden="true">
                     <ArrowUpRight strokeWidth={1.5} />
                   </span>

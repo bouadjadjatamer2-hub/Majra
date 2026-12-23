@@ -238,7 +238,7 @@ export default function Hero({ reduced }) {
               <dl className="hero-meta">
                 <div>
                   <dt>{t("home.metaLabel1")}</dt>
-                  <dd>Majra 2.0.4</dd>
+                  <dd>Majra 3.0.0</dd>
                 </div>
                 <div>
                   <dt>{t("home.metaLabel2")}</dt>

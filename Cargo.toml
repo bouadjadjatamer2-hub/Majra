@@ -1,0 +1,32 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/majra-core",
+    "crates/majra-app",
+    "crates/majra-desktop",
+]
+exclude = ["vendor/wry"]
+
+[workspace.package]
+version = "3.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/bouadjadjatamer2-hub/Majra"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+majra-core = { path = "crates/majra-core" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# wry 0.53.5 panics on startup when WebView2 cannot focus the window (locked
+# session or window minimized while loading): upstream PR #1799. Remove this
+# patch and vendor/wry once dioxus-desktop pulls wry >= 0.55.
+[patch.crates-io]
+wry = { path = "vendor/wry" }

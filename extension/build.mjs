@@ -62,7 +62,7 @@ for (const [browser, manifest] of Object.entries(manifests)) {
     await cp(join(root, 'src', file), join(dir, file))
   }
   await cp(join(root, 'icons'), join(dir, 'icons'), { recursive: true })
-  await cp(join(root, '../src/renderer/src/assets/fonts'), join(dir, 'fonts'), { recursive: true })
+  await cp(join(root, '../crates/majra-desktop/assets/fonts'), join(dir, 'fonts'), { recursive: true })
   await writeFile(join(dir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 }
 await rm(scripts, { recursive: true })

@@ -1,0 +1,8 @@
+[bundle]
+identifier = "app.majra.desktop"
+publisher = "majra"
+
+# DownloadBootstrapper embeds the small WebView2 bootstrapper instead of the
+# ~130 MB offline installer; setup fetches WebView2 only when it is missing.
+[bundle.windows]
+webview_install_mode = { DownloadBootstrapper = { silent = true } }
