@@ -72,8 +72,9 @@ Outputs `extension/dist/chrome`, `extension/dist/firefox` and `dist/Majra-Browse
 `majra-app/src/updater.rs` reads `latest.json` from the GitHub `latest` release and verifies its
 minisign signature. `.github/workflows/ci.yml` runs fmt, clippy and tests on `windows-latest`.
 `release.yml` builds on `v*` tags (or manually) and attaches an unsigned `Majra.exe` plus zip to
-a draft release. Publishing a signed update feed needs the minisign private key, an installer
-and `latest.json`; none of those are in this repository.
+a draft release; an existing release for the tag is left untouched. Publishing a signed update
+feed needs the minisign private key, an installer and `latest.json`; none of those are in this
+repository.
 
 ## Limits
 
