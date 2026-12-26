@@ -3,7 +3,7 @@
 Majra is a fork of **Plexo** (https://github.com/anmolkapil/plexo), © 2026 Anmol Kapil,
 licensed under the MIT License. The original copyright notice is kept in [LICENSE](LICENSE).
 
-Majra-Rust (3.0.0) is an independent Rust rewrite of Majra 2.0.4. Application logic, transfer
+Majra-Rust (3.0.1) is an independent Rust rewrite of Majra 2.0.4. Application logic, transfer
 engine, services and desktop UI are Rust; only the browser extension source in `extension/`
 remains TypeScript/JavaScript, as it runs inside Chrome/Firefox.
 

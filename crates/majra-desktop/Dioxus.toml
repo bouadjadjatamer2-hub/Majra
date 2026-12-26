@@ -1,8 +1,24 @@
 [bundle]
 identifier = "app.majra.desktop"
-publisher = "majra"
+publisher = "Majra"
+copyright = "Copyright (c) 2026 Majra contributors"
+category = "Utility"
+short_description = "Multi-connection download manager for Windows"
+long_description = "Majra splits downloads across parallel HTTP range connections, can bind each download to a network interface, resumes interrupted transfers, and extracts ZIP, TAR and TAR.GZ archives."
+icon = [
+    "assets/icons/icon.ico",
+    "assets/icons/icon.icns",
+    "assets/icons/32x32.png",
+    "assets/icons/64x64.png",
+    "assets/icons/128x128.png",
+    "assets/icons/128x128@2x.png",
+]
 
 # DownloadBootstrapper embeds the small WebView2 bootstrapper instead of the
 # ~130 MB offline installer; setup fetches WebView2 only when it is missing.
 [bundle.windows]
 webview_install_mode = { DownloadBootstrapper = { silent = true } }
+
+[bundle.windows.nsis]
+installer_icon = "assets/icons/icon.ico"
+start_menu_folder = "Majra"

@@ -48,7 +48,7 @@ fn copy_link(ui: Ui, url: &str) -> bool {
     if copied {
         ui.toast("info", ui.t("copied"), None, 5200);
     } else {
-        ui.toast("error", url, None, 5200);
+        ui.toast("error", ui.t("copyFailed"), None, 5200);
     }
     copied
 }

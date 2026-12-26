@@ -58,25 +58,25 @@ pub fn TitleBar() -> Element {
                 button {
                     class: "win",
                     r#type: "button",
-                    "aria-label": "Minimize",
-                    title: "Minimize",
+                    "aria-label": "{ui.t(\"minimize\")}",
+                    title: "{ui.t(\"minimize\")}",
                     onclick: move |_| dioxus::desktop::window().set_minimized(true),
                     Icon { name: "minimize", size: 14 }
                 }
                 button {
                     class: "win",
                     r#type: "button",
-                    "aria-label": "Maximize",
-                    title: "Maximize",
+                    "aria-label": "{ui.t(\"maximize\")}",
+                    title: "{ui.t(\"maximize\")}",
                     onclick: move |_| dioxus::desktop::window().toggle_maximized(),
                     Icon { name: "maximize", size: 13 }
                 }
                 button {
                     class: "win close",
                     r#type: "button",
-                    "aria-label": "Close",
-                    title: "Close",
-                    onclick: move |_| dioxus::desktop::window().close(),
+                    "aria-label": "{ui.t(\"close\")}",
+                    title: "{ui.t(\"close\")}",
+                    onclick: move |_| ui.request_close(),
                     Icon { name: "close", size: 14 }
                 }
             }

@@ -1,9 +1,10 @@
-//! End-to-end tests for the transfer core against a local HTTP range server.
+﻿//! End-to-end tests for the transfer core against a local HTTP range server.
 //! They verify the two things that matter most: the bytes on disk are exact, and a
 //! paused download resumes without skipping or duplicating data.
 
 use majra_core::{
-    DownloadEvent, DownloadManager, DownloadRequest, DownloadSnapshot, DownloadStatus,
+    BrowserContext, BrowserCookie, DownloadEvent, DownloadManager, DownloadRequest,
+    DownloadSnapshot, DownloadStatus,
 };
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -498,7 +499,7 @@ async fn cancel_after_pause_removes_partial_file() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn server_without_ranges_falls_back_to_one_stream() {
-    let data = Arc::new(payload(2 * 1024 * 1024));
+    let data = Arc::new(payload(8 * 1024 * 1024));
     let (addr, server) = start_server(
         data.clone(),
         ServerConfig {
@@ -535,7 +536,7 @@ async fn server_without_ranges_falls_back_to_one_stream() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn server_that_ignores_ranges_after_the_probe_still_finishes() {
-    let data = Arc::new(payload(2 * 1024 * 1024));
+    let data = Arc::new(payload(8 * 1024 * 1024));
     let (addr, server) = start_lying_server(data.clone()).await;
     let dir = tempfile::tempdir().expect("tempdir");
     let target = dir.path().join("lying.bin");
@@ -897,5 +898,356 @@ async fn a_row_says_connecting_before_the_first_byte() {
 
     wait_status(&mut rx, &id, DownloadStatus::Completed).await;
     assert_eq!(std::fs::read(&target).expect("read file"), *data);
+    server.abort();
+}
+
+/// A server that answers `Range` with `206` and `Content-Range: bytes a-b/*`, so the
+/// total size is unknown. The probe must not treat the 16 KiB response length as the
+/// whole file or the download would be cut off after the first block.
+async fn start_unknown_total_server(payload: Arc<Vec<u8>>) -> (SocketAddr, JoinHandle<()>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let handle = tokio::spawn(async move {
+        loop {
+            let Ok((mut stream, _)) = listener.accept().await else {
+                break;
+            };
+            let payload = payload.clone();
+            tokio::spawn(async move {
+                let mut head = Vec::new();
+                let mut buf = [0u8; 2048];
+                loop {
+                    let Ok(n) = stream.read(&mut buf).await else {
+                        return;
+                    };
+                    if n == 0 {
+                        return;
+                    }
+                    head.extend_from_slice(&buf[..n]);
+                    if head.windows(4).any(|window| window == b"\r\n\r\n") {
+                        break;
+                    }
+                    if head.len() > 64 * 1024 {
+                        return;
+                    }
+                }
+                let text = String::from_utf8_lossy(&head);
+                let range = text.lines().find_map(|line| {
+                    let (name, value) = line.split_once(':')?;
+                    if !name.trim().eq_ignore_ascii_case("range") {
+                        return None;
+                    }
+                    let spec = value.trim().strip_prefix("bytes=")?;
+                    let (start, end) = spec.split_once('-')?;
+                    Some((start.parse::<u64>().ok()?, end.parse::<u64>().ok()?))
+                });
+                let total = payload.len() as u64;
+                match range {
+                    Some((start, end)) if total > 0 => {
+                        let start = start.min(total - 1);
+                        let end = end.min(total - 1);
+                        let header = format!(
+                            "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {start}-{end}/*\r\nContent-Length: {}\r\nETag: \"majra-test\"\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n",
+                            end - start + 1
+                        );
+                        if stream.write_all(header.as_bytes()).await.is_ok() {
+                            let _ = stream
+                                .write_all(&payload[start as usize..=end as usize])
+                                .await;
+                        }
+                    }
+                    _ => {
+                        let header = format!(
+                            "HTTP/1.1 200 OK\r\nContent-Length: {total}\r\nETag: \"majra-test\"\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n"
+                        );
+                        if stream.write_all(header.as_bytes()).await.is_ok() {
+                            let _ = stream.write_all(&payload).await;
+                        }
+                    }
+                }
+                let _ = stream.shutdown().await;
+            });
+        }
+    });
+    (addr, handle)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn unknown_content_range_total_falls_back_to_one_stream() {
+    let data = Arc::new(payload(512 * 1024));
+    let (addr, server) = start_unknown_total_server(data.clone()).await;
+    let dir = tempfile::tempdir().expect("tempdir");
+    let target = dir.path().join("open-ended.bin");
+    let manager = DownloadManager::with_catalog_path(dir.path().join("downloads.json"));
+    let mut rx = manager.subscribe();
+    let id = manager
+        .start(DownloadRequest {
+            url: format!("http://{addr}/open-ended.bin"),
+            destination: target.display().to_string(),
+            connections: 4,
+            interface_ids: Vec::new(),
+            block_size: None,
+            extract: false,
+            file_name: None,
+            browser: None,
+        })
+        .await
+        .expect("start");
+    let done = wait_status(&mut rx, &id, DownloadStatus::Completed).await;
+    assert_eq!(done.downloaded_bytes, data.len() as u64);
+    let written = std::fs::read(&target).expect("read file");
+    assert_eq!(
+        written.len(),
+        data.len(),
+        "a 206 without a total must not be mistaken for a 16 KiB file"
+    );
+    assert_eq!(written, *data);
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_fresh_download_never_collides_with_a_paused_partial() {
+    let data = Arc::new(payload(8 * 1024 * 1024));
+    let (addr, server) = start_server(
+        data.clone(),
+        ServerConfig {
+            ranges: true,
+            throttle: Some((16 * 1024, Duration::from_millis(8))),
+        },
+    )
+    .await;
+    let dir = tempfile::tempdir().expect("tempdir");
+    let target = dir.path().join("report.bin");
+    let manager = DownloadManager::with_catalog_path(dir.path().join("downloads.json"));
+    let mut rx = manager.subscribe();
+    let request = || DownloadRequest {
+        url: format!("http://{addr}/report.bin"),
+        destination: target.display().to_string(),
+        connections: 2,
+        interface_ids: Vec::new(),
+        block_size: None,
+        extract: false,
+        file_name: None,
+        browser: None,
+    };
+    let first = manager.start(request()).await.expect("start first");
+    wait_progress(&mut rx, &first).await;
+    manager.pause(&first).await.expect("pause first");
+    let paused = wait_status(&mut rx, &first, DownloadStatus::Paused).await;
+    assert!(paused.downloaded_bytes > 0 && paused.downloaded_bytes < data.len() as u64);
+    assert!(target.exists());
+
+    // A second download to the same folder must not adopt the paused partial file as
+    // its own or overwrite it; it gets the next free name.
+    let second = manager.start(request()).await.expect("start second");
+    let second_snapshot = manager.snapshot(&second).expect("second snapshot");
+    let second_path = std::path::PathBuf::from(&second_snapshot.destination);
+    assert_ne!(second_path, target);
+    assert_eq!(
+        second_path.file_name().and_then(|name| name.to_str()),
+        Some("report (1).bin")
+    );
+    wait_status(&mut rx, &second, DownloadStatus::Completed).await;
+    assert_eq!(std::fs::read(&second_path).expect("second file"), *data);
+    assert!(target.exists(), "the paused partial must stay where it was");
+
+    manager.resume(&first).await.expect("resume first");
+    wait_status(&mut rx, &first, DownloadStatus::Completed).await;
+    assert_eq!(std::fs::read(&target).expect("first file"), *data);
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_restored_extensionless_file_keeps_its_exact_path() {
+    let data = Arc::new(payload(8 * 1024 * 1024));
+    let (addr, server) = start_server(
+        data.clone(),
+        ServerConfig {
+            ranges: true,
+            throttle: Some((16 * 1024, Duration::from_millis(8))),
+        },
+    )
+    .await;
+    let dir = tempfile::tempdir().expect("tempdir");
+    let folder = dir.path().join("out");
+    std::fs::create_dir(&folder).expect("folder");
+    let catalog_path = dir.path().join("downloads.json");
+    let manager = DownloadManager::with_catalog_path(catalog_path.clone());
+    let mut rx = manager.subscribe();
+    let id = manager
+        .start(DownloadRequest {
+            url: format!("http://{addr}/README"),
+            destination: folder.display().to_string(),
+            connections: 2,
+            interface_ids: Vec::new(),
+            block_size: None,
+            extract: false,
+            file_name: None,
+            browser: None,
+        })
+        .await
+        .expect("start");
+    let expected = folder.join("README");
+    assert_eq!(
+        manager.snapshot(&id).expect("snapshot").destination,
+        expected.display().to_string()
+    );
+    wait_progress(&mut rx, &id).await;
+    manager.pause(&id).await.expect("pause");
+    wait_status(&mut rx, &id, DownloadStatus::Paused).await;
+    drop(manager);
+
+    let manager = DownloadManager::with_catalog_path(catalog_path);
+    let mut rx = manager.subscribe();
+    let restored = manager.list();
+    assert_eq!(restored.len(), 1);
+    assert_eq!(restored[0].status, DownloadStatus::Paused);
+    manager.resume(&id).await.expect("resume restored");
+    wait_status(&mut rx, &id, DownloadStatus::Completed).await;
+    let written = std::fs::read(&expected).expect("README file");
+    assert_eq!(written, *data);
+    assert!(
+        !expected.join("README").exists(),
+        "an extensionless file must not turn into a folder of the same name"
+    );
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cancel_clears_a_live_row_that_failed() {
+    let data = payload(4096);
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let addr = listener.local_addr().expect("addr");
+    let served = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let server = tokio::spawn({
+        let served = served.clone();
+        async move {
+            loop {
+                let Ok((mut stream, _)) = listener.accept().await else {
+                    break;
+                };
+                let data = data.clone();
+                let first = served.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0;
+                tokio::spawn(async move {
+                    let mut head = Vec::new();
+                    let mut buf = [0u8; 2048];
+                    loop {
+                        let Ok(n) = stream.read(&mut buf).await else {
+                            return;
+                        };
+                        if n == 0 {
+                            return;
+                        }
+                        head.extend_from_slice(&buf[..n]);
+                        if head.windows(4).any(|window| window == b"\r\n\r\n") {
+                            break;
+                        }
+                    }
+                    let response = if first {
+                        format!(
+                            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n",
+                            data.len()
+                        )
+                    } else {
+                        "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                            .to_string()
+                    };
+                    if stream.write_all(response.as_bytes()).await.is_err() {
+                        return;
+                    }
+                    if first {
+                        let _ = stream.write_all(&data).await;
+                    }
+                    let _ = stream.shutdown().await;
+                });
+            }
+        }
+    });
+    let dir = tempfile::tempdir().expect("tempdir");
+    let target = dir.path().join("missing.bin");
+    let manager = DownloadManager::with_catalog_path(dir.path().join("downloads.json"));
+    let mut rx = manager.subscribe();
+    let id = manager
+        .start(DownloadRequest {
+            url: format!("http://{addr}/missing.bin"),
+            destination: target.display().to_string(),
+            connections: 2,
+            interface_ids: Vec::new(),
+            block_size: None,
+            extract: false,
+            file_name: None,
+            browser: None,
+        })
+        .await
+        .expect("start");
+    let failed = wait_status(&mut rx, &id, DownloadStatus::Error).await;
+    assert!(failed.error.is_some());
+    manager.cancel(&id).await.expect("cancel failed row");
+    let cancelled = wait_status(&mut rx, &id, DownloadStatus::Cancelled).await;
+    assert_eq!(cancelled.status, DownloadStatus::Cancelled);
+    assert_eq!(
+        manager.snapshot(&id).expect("snapshot").status,
+        DownloadStatus::Cancelled
+    );
+    assert!(!target.exists(), "cancel removes the partial file");
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn completed_rows_drop_their_browser_cookies_from_disk() {
+    let data = Arc::new(payload(8 * 1024 * 1024));
+    let (addr, server) = start_server(
+        data.clone(),
+        ServerConfig {
+            ranges: true,
+            throttle: Some((16 * 1024, Duration::from_millis(8))),
+        },
+    )
+    .await;
+    let dir = tempfile::tempdir().expect("tempdir");
+    let target = dir.path().join("private.bin");
+    let catalog_path = dir.path().join("downloads.json");
+    let manager = DownloadManager::with_catalog_path(catalog_path.clone());
+    let mut rx = manager.subscribe();
+    let browser = BrowserContext {
+        cookies: vec![BrowserCookie {
+            name: "sid".into(),
+            value: "topsecret-cookie".into(),
+            domain: "127.0.0.1".into(),
+            host_only: true,
+            path: "/".into(),
+            secure: false,
+        }],
+        ..BrowserContext::default()
+    };
+    let id = manager
+        .start(DownloadRequest {
+            url: format!("http://{addr}/private.bin"),
+            destination: target.display().to_string(),
+            connections: 2,
+            interface_ids: Vec::new(),
+            block_size: None,
+            extract: false,
+            file_name: None,
+            browser: Some(browser),
+        })
+        .await
+        .expect("start");
+    wait_progress(&mut rx, &id).await;
+    manager.pause(&id).await.expect("pause");
+    wait_status(&mut rx, &id, DownloadStatus::Paused).await;
+    let paused_json = std::fs::read_to_string(&catalog_path).expect("catalog");
+    assert!(
+        paused_json.contains("topsecret-cookie"),
+        "a paused row still needs its cookie to resume"
+    );
+    manager.resume(&id).await.expect("resume");
+    wait_status(&mut rx, &id, DownloadStatus::Completed).await;
+    let finished_json = std::fs::read_to_string(&catalog_path).expect("catalog");
+    assert!(
+        !finished_json.contains("topsecret-cookie"),
+        "a completed row must not leave its session cookie in downloads.json"
+    );
+    assert_eq!(std::fs::read(&target).expect("file"), *data);
     server.abort();
 }

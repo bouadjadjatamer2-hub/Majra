@@ -1,8 +1,8 @@
 name: Release
 
-# Pushing a version tag (git tag v3.0.0 && git push origin v3.0.0) builds the Windows app and
-# leaves a draft GitHub Release. Running it by hand (gh workflow run release.yml) builds and
-# uploads the artifact only.
+# Pushing a version tag (git tag v3.0.1 && git push origin v3.0.1) tests the workspace, builds
+# the portable exe, the NSIS installer and the browser extension, and creates a draft GitHub
+# Release. Running it by hand (gh workflow run release.yml) builds and uploads only.
 
 on:
   push:
@@ -14,6 +14,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  DX_VERSION: 0.7.12
 
 jobs:
   build:
@@ -36,24 +37,66 @@ jobs:
       - name: Test
         run: cargo test --workspace
 
-      - name: Build
+      - name: Build portable exe
         run: cargo build --release -p majra-desktop
+
+      - name: Install Dioxus CLI
+        shell: pwsh
+        run: |
+          $zip = 'dx-x86_64-pc-windows-msvc.zip'
+          $base = "https://github.com/DioxusLabs/dioxus/releases/download/v$env:DX_VERSION"
+          Invoke-WebRequest "$base/$zip" -OutFile dx.zip
+          Invoke-WebRequest "$base/dx-x86_64-pc-windows-msvc.sha256" -OutFile dx.sha256
+          $expected = ((Get-Content dx.sha256 -Raw).Trim() -split '\s+')[0].ToLower()
+          $actual = (Get-FileHash dx.zip -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $expected) { throw 'dx archive checksum mismatch' }
+          $dir = Join-Path $env:RUNNER_TEMP 'dx'
+          Expand-Archive dx.zip -DestinationPath $dir -Force
+          $exe = Get-ChildItem $dir -Recurse -Filter dx.exe | Select-Object -First 1
+          if (-not $exe) { throw 'dx.exe missing from archive' }
+          $exe.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & $exe.FullName --version
+
+      - name: Build NSIS installer
+        run: dx bundle --platform windows -p majra-desktop --release --package-types nsis
+
+      - name: Build browser extension
+        shell: pwsh
+        run: |
+          Push-Location extension
+          npm install --no-save --no-audit --no-fund vite
+          node build.mjs
+          Pop-Location
 
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item target/release/majra.exe dist/Majra.exe
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
+          Copy-Item target/release/majra.exe dist/Majra.exe
           Compress-Archive -Path dist/Majra.exe -DestinationPath "dist/Majra_${version}_x64.zip" -Force
+          Remove-Item dist/Majra.exe
+          Copy-Item "target/dx/majra/bundle/windows/nsis/Majra_${version}_x64-setup.exe" "dist/Majra_${version}_x64-setup.exe"
+          $files = @(
+            "dist/Majra_${version}_x64.zip",
+            "dist/Majra_${version}_x64-setup.exe",
+            "dist/Majra-Browser-Extension.zip"
+          )
+          $lines = foreach ($file in $files) {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+            "$hash  $(Split-Path $file -Leaf)"
+          }
+          $lines | Set-Content -Path dist/SHA256SUMS.txt -Encoding ascii
           Get-Item dist/* | Select-Object Name, Length
 
       - uses: actions/upload-artifact@v4
         with:
           name: Majra-windows-x64
           path: |
-            dist/Majra.exe
             dist/Majra_*_x64.zip
+            dist/Majra_*_x64-setup.exe
+            dist/Majra-Browser-Extension.zip
+            dist/SHA256SUMS.txt
           if-no-files-found: error
 
   release:
@@ -75,5 +118,6 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists; leaving it untouched."
           else
-            gh release create "$TAG" --draft --title "$TAG" --generate-notes dist/Majra.exe dist/Majra_*_x64.zip
+            gh release create "$TAG" --draft --title "$TAG" --generate-notes \
+              dist/Majra_*_x64.zip dist/Majra_*_x64-setup.exe dist/Majra-Browser-Extension.zip dist/SHA256SUMS.txt
           fi

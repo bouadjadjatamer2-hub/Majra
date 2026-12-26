@@ -1,5 +1,5 @@
 import { api } from './api'
-import type { BridgeAddRequest } from '../../src/shared/browserBridge'
+import type { BridgeAddRequest } from './shared/browserBridge'
 import { browserContext, confirm, reach, send, storeOf, wake, type Reach } from './plexo'
 import { excluded, loadSettings } from './settings'
 

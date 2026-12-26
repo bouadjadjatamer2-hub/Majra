@@ -6,8 +6,8 @@ import {
   type BridgeAddRequest,
   type BridgeHandoff,
   type BridgePing
-} from '../../src/shared/browserBridge'
-import type { BrowserContext, BrowserCookie } from '../../src/shared/types'
+} from './shared/browserBridge'
+import type { BrowserContext, BrowserCookie } from './shared/types'
 
 export type Reach = 'ok' | 'closed' | 'update'
 

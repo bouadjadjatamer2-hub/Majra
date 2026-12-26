@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 use dioxus::prelude::*;
+use majra_app::AppService;
 use majra_core::{DownloadRequest, ProbeResult};
 
 use crate::format::format_bytes;
@@ -66,6 +67,7 @@ fn toggle_interface(ui: Ui, id: String, mut auto: Signal<bool>, mut chosen: Sign
 #[component]
 pub fn AddDownloadDialog() -> Element {
     let ui = use_context::<Ui>();
+    let downloads_folder = AppService::downloads_folder();
 
     let mut links = use_signal(|| ui.prefill_url.peek().clone().unwrap_or_default());
     let mut destination = use_signal(|| ui.settings.peek().default_destination.clone());
@@ -300,7 +302,7 @@ pub fn AddDownloadDialog() -> Element {
                                     id: "add-dest",
                                     class: "input bare",
                                     value: "{destination_val}",
-                                    placeholder: "C:\\Users\\Lenovo\\Downloads",
+                                    placeholder: "{downloads_folder}",
                                     spellcheck: "false",
                                     dir: "ltr",
                                     oninput: move |event| destination.set(event.value()),

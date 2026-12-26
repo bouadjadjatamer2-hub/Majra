@@ -56,15 +56,32 @@ impl Catalog {
     }
 
     pub fn open(path: PathBuf) -> Self {
-        let entries = fs::read(&path)
+        let mut entries = fs::read(&path)
             .ok()
             .and_then(|bytes| serde_json::from_slice::<Vec<SavedDownload>>(&bytes).ok())
             .unwrap_or_default();
-        Self {
+        // Older catalogs kept browser cookies for finished rows; scrub them on load and
+        // rewrite the file so the secret does not remain on disk.
+        let mut scrubbed = false;
+        for entry in &mut entries {
+            if matches!(
+                entry.status,
+                DownloadStatus::Completed | DownloadStatus::Cancelled
+            ) && entry.browser.take().is_some()
+            {
+                scrubbed = true;
+            }
+        }
+        let catalog = Self {
             path,
             entries: Mutex::new(entries),
             last_write: Mutex::new(None),
+        };
+        if scrubbed {
+            let entries = catalog.entries.lock().unwrap().clone();
+            catalog.write(&entries);
         }
+        catalog
     }
 
     pub fn all(&self) -> Vec<SavedDownload> {
@@ -213,5 +230,57 @@ mod tests {
         fs::write(&path, b"{ not json").expect("write");
         let catalog = Catalog::open(path);
         assert!(catalog.all().is_empty());
+    }
+
+    #[test]
+    fn finished_rows_do_not_keep_browser_cookies_on_disk() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("downloads.json");
+        let context = BrowserContext {
+            cookies: vec![crate::browser::BrowserCookie {
+                name: "session".into(),
+                value: "secret-value".into(),
+                domain: "example.com".into(),
+                host_only: true,
+                path: "/".into(),
+                secure: true,
+            }],
+            ..BrowserContext::default()
+        };
+        // Write a catalog the way an older build left it: secrets on every row.
+        let mut entries = Vec::new();
+        for (id, status) in [
+            ("done", DownloadStatus::Completed),
+            ("cancelled", DownloadStatus::Cancelled),
+            ("paused", DownloadStatus::Paused),
+        ] {
+            let mut entry = row(id, status);
+            entry.browser = Some(context.clone());
+            entries.push(entry);
+        }
+        fs::write(&path, serde_json::to_vec(&entries).unwrap()).unwrap();
+
+        let catalog = Catalog::open(path.clone());
+        let done = catalog.get("done").expect("done row");
+        assert!(done.browser.is_none());
+        assert!(catalog.get("cancelled").unwrap().browser.is_none());
+        assert_eq!(
+            catalog.get("paused").unwrap().browser.as_ref(),
+            Some(&context),
+            "an unfinished row still needs its cookies to resume"
+        );
+        // The rewritten file keeps the secret only on the paused row.
+        let raw: Vec<serde_json::Value> =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        let browser_of = |id: &str| {
+            raw.iter()
+                .find(|entry| entry["id"] == id)
+                .and_then(|entry| entry.get("browser"))
+                .filter(|browser| !browser.is_null())
+                .cloned()
+        };
+        assert!(browser_of("done").is_none());
+        assert!(browser_of("cancelled").is_none());
+        assert!(browser_of("paused").is_some());
     }
 }

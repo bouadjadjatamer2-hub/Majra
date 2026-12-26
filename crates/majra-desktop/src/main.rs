@@ -13,7 +13,8 @@ use std::time::Duration;
 use dioxus::desktop::tao::window::Icon as WindowIcon;
 use dioxus::desktop::trayicon::{Icon as TrayIcon, TrayIconBuilder};
 use dioxus::desktop::{
-    icon_from_memory, use_tray_menu_event_handler, Config, WindowBuilder, WindowCloseBehaviour,
+    icon_from_memory, use_tray_menu_event_handler, use_wry_event_handler, Config, WindowBuilder,
+    WindowCloseBehaviour,
 };
 use dioxus::prelude::*;
 use dioxus::LaunchBuilder;
@@ -281,6 +282,16 @@ fn App() -> Element {
         });
     });
 
+    use_wry_event_handler(move |event, _| {
+        if let dioxus::desktop::tao::event::Event::WindowEvent {
+            event: dioxus::desktop::tao::event::WindowEvent::CloseRequested,
+            ..
+        } = event
+        {
+            ui.handle_os_close();
+        }
+    });
+
     use_tray_menu_event_handler(move |event| match event.id.0.as_str() {
         "new" => {
             show_main_window();
@@ -288,7 +299,11 @@ fn App() -> Element {
             ui.set_show_add(true);
         }
         "open" => show_main_window(),
-        "quit" => std::process::exit(0),
+        "quit" => {
+            spawn(async move {
+                ui.quit().await;
+            });
+        }
         _ => {}
     });
 

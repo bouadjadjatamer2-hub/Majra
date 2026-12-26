@@ -134,11 +134,18 @@ impl SettingsStore {
     }
 
     pub fn open(path: PathBuf) -> Self {
-        let value = fs::read(&path)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice::<Settings>(&bytes).ok())
-            .unwrap_or_default()
-            .sanitized();
+        let value = match fs::read(&path) {
+            Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes) {
+                Ok(settings) => settings,
+                Err(_) => {
+                    // Keep the user's broken file before the first save overwrites it.
+                    let _ = fs::copy(&path, path.with_extension("json.bak"));
+                    Settings::default()
+                }
+            },
+            Err(_) => Settings::default(),
+        }
+        .sanitized();
         Self {
             path,
             value: Mutex::new(value),
@@ -151,8 +158,9 @@ impl SettingsStore {
 
     pub fn save(&self, next: Settings) -> Result<Settings, String> {
         let next = next.sanitized();
+        let mut value = self.value.lock().unwrap();
         write_json(&self.path, &next)?;
-        *self.value.lock().unwrap() = next.clone();
+        *value = next.clone();
         Ok(next)
     }
 
@@ -192,7 +200,8 @@ fn write_json(path: &Path, settings: &Settings) -> Result<(), String> {
     let json = serde_json::to_vec_pretty(settings).map_err(|error| error.to_string())?;
     let temporary = path.with_extension("json.tmp");
     fs::write(&temporary, json).map_err(|error| error.to_string())?;
-    let _ = fs::remove_file(path);
+    // `rename` replaces the old file atomically on Windows and Unix; removing it first
+    // would leave a window where a crash loses every setting.
     fs::rename(&temporary, path).map_err(|error| error.to_string())
 }
 
@@ -254,12 +263,27 @@ mod tests {
     }
 
     #[test]
-    fn a_broken_file_falls_back_to_defaults() {
+    fn a_broken_file_falls_back_to_defaults_and_is_kept_as_a_backup() {
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("settings.json");
         fs::write(&path, b"{ nope").expect("write");
-        let store = SettingsStore::open(path);
+        let store = SettingsStore::open(path.clone());
         assert_eq!(store.get().max_active, 0);
+        assert_eq!(
+            fs::read(path.with_extension("json.bak")).expect("backup"),
+            b"{ nope"
+        );
+        store
+            .save(Settings {
+                max_active: 3,
+                ..Settings::default()
+            })
+            .expect("save");
+        assert_eq!(
+            fs::read(path.with_extension("json.bak")).expect("backup stays"),
+            b"{ nope"
+        );
+        assert_eq!(SettingsStore::open(path).get().max_active, 3);
     }
 
     #[test]

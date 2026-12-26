@@ -92,9 +92,14 @@ pub fn Sidebar() -> Element {
                     button {
                         r#type: "button",
                         "aria-label": "{ui.t(\"parallelFewer\")}",
-                        disabled: max_active == 0,
+                        disabled: max_active == 1,
                         onclick: move |_| {
-                            spawn(async move { ui.set_max_active(max_active.saturating_sub(1)).await; });
+                            let next = if max_active == 0 {
+                                64
+                            } else {
+                                max_active.saturating_sub(1).max(1)
+                            };
+                            spawn(async move { ui.set_max_active(next).await; });
                         },
                         "-"
                     }
@@ -102,9 +107,9 @@ pub fn Sidebar() -> Element {
                     button {
                         r#type: "button",
                         "aria-label": "{ui.t(\"parallelMore\")}",
-                        disabled: max_active >= 64,
+                        disabled: max_active == 0,
                         onclick: move |_| {
-                            let next = if max_active == 0 { 1 } else { max_active + 1 };
+                            let next = if max_active >= 64 { 0 } else { max_active + 1 };
                             spawn(async move { ui.set_max_active(next).await; });
                         },
                         "+"

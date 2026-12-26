@@ -2,13 +2,22 @@
 
 use std::process::Command;
 
+/// `shutdown.exe` is a console program; without this flag a black window flashes over the app.
+#[cfg(target_os = "windows")]
+fn hidden(command: &mut Command) -> &mut Command {
+    use std::os::windows::process::CommandExt;
+    use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
+    command.creation_flags(CREATE_NO_WINDOW)
+}
+
 /// Ask Windows to shut down after `delay_seconds`. The command returns immediately; the
 /// delay is what gives the user a chance to cancel from the toast.
 pub fn shutdown(delay_seconds: u64) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
         let delay = delay_seconds.min(600).to_string();
-        Command::new("shutdown")
+        let mut command = Command::new("shutdown");
+        hidden(&mut command)
             .args(["/s", "/t", delay.as_str()])
             .spawn()
             .map(|_| ())
@@ -25,7 +34,8 @@ pub fn shutdown(delay_seconds: u64) -> Result<(), String> {
 pub fn cancel_shutdown() -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
-        Command::new("shutdown")
+        let mut command = Command::new("shutdown");
+        hidden(&mut command)
             .arg("/a")
             .spawn()
             .map(|_| ())

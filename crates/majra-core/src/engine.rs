@@ -212,6 +212,23 @@ impl Record {
             .collect()
     }
 
+    /// Drop finished blocks that are no longer backed by the partial file (deleted or
+    /// truncated while paused). Rebuilds the durable map from what is left.
+    fn prune_missing_blocks(&self, file_len: u64) {
+        let mut completed = self.completed.lock().unwrap();
+        completed.retain(|index| {
+            self.blocks
+                .get(*index as usize)
+                .is_some_and(|block| block.end < file_len)
+        });
+        let mut durable = self.durable.lock().unwrap();
+        durable.clear();
+        for index in completed.iter() {
+            if let Some(block) = self.blocks.get(*index as usize) {
+                merge_range(&mut durable, block.start, block.end + 1);
+            }
+        }
+    }
     fn pending_blocks(&self) -> VecDeque<usize> {
         let completed = self.completed.lock().unwrap();
         self.blocks
@@ -446,6 +463,7 @@ impl DownloadManager {
             return Err(MajraError::Message("the link is empty".into()));
         }
 
+        let resuming = reuse_id.is_some();
         let browser = match request.browser.as_ref() {
             Some(context) => Some(context.validated().ok_or_else(|| {
                 MajraError::Message(
@@ -470,17 +488,25 @@ impl DownloadManager {
         let connections = request.connections.clamp(1, MAX_CONNECTIONS);
         let block_size = request
             .block_size
+            .filter(|size| *size > 0)
+            .map(|size| size.min(plan::MAX_BLOCK_BYTES))
             .unwrap_or_else(|| plan::block_size_for(total_bytes, connections));
         let blocks = if probe.supports_ranges && total_bytes > 0 {
-            plan::plan_blocks(total_bytes, block_size)
+            plan::plan_blocks(total_bytes, block_size)?
         } else {
             Vec::new()
         };
 
-        let mut file_path = resolve_destination(&request.destination, &probe.file_name);
-        // A fresh download never overwrites an existing file. A resume keeps its path
-        // because its `.majra.json` state file proves the partial file is ours.
-        if reuse_id.is_none() && file_path.exists() && !state_path_for(&file_path).exists() {
+        // A restored download keeps the exact path saved in its catalog row, even when the
+        // last segment has no dot (http servers often serve `README` or `LICENSE`).
+        let mut file_path = if resuming {
+            PathBuf::from(&request.destination)
+        } else {
+            resolve_destination(&request.destination, &probe.file_name)
+        };
+        // A fresh download never overwrites an existing file or resumes someone else's
+        // paused partial: both the file and its `.majra.json` state make the path taken.
+        if !resuming && (file_path.exists() || state_path_for(&file_path).exists()) {
             file_path = unique_path(&file_path);
         }
         if let Some(parent) = file_path.parent() {
@@ -515,7 +541,7 @@ impl DownloadManager {
         let fallback_allowed = interfaces.iter().any(|interface| interface.id != "auto");
         let id = reuse_id.unwrap_or_else(|| Uuid::new_v4().to_string());
         let now = now_ms();
-        let extract_root = extract_root_for(&file_path);
+        let extract_root = extract_root_for(&file_path, resuming);
         let extraction = request
             .extract
             .then(|| ExtractionSnapshot::new(&extract_root));
@@ -581,6 +607,11 @@ impl DownloadManager {
                 .lock()
                 .unwrap()
                 .insert(id.clone(), record.clone());
+            // Enqueue while the gate is still held: the last active worker cannot call
+            // `fill_slots` and walk past an empty queue between the check and the push.
+            if !free {
+                self.queue.lock().unwrap().push_back(id.clone());
+            }
             free
         };
         self.restored.lock().unwrap().remove(&id);
@@ -594,8 +625,6 @@ impl DownloadManager {
 
         if start_now {
             self.launch(record.clone());
-        } else {
-            self.queue.lock().unwrap().push_back(id.clone());
         }
         self.catalog.upsert(saved_from(&record));
 
@@ -665,6 +694,11 @@ impl DownloadManager {
                 ));
             }
         }
+        let file_len = tokio::fs::metadata(&record.file_path)
+            .await
+            .map(|metadata| metadata.len())
+            .unwrap_or(0);
+        record.prune_missing_blocks(file_len);
         self.queue.lock().unwrap().retain(|queued| queued != id);
         {
             let mut snapshot = record.snapshot.lock().unwrap();
@@ -783,10 +817,22 @@ impl DownloadManager {
         };
         *record.cancel_kind.lock().unwrap() = CancelKind::Cancelled;
         record.cancel.lock().unwrap().cancel();
-        let task = record.task.lock().unwrap().take();
-        if let Some(task) = task {
-            let _ = task.await;
-            return Ok(());
+        let mut task = record.task.lock().unwrap().take();
+        while let Some(running) = task {
+            let _ = running.await;
+            let status = record.snapshot.lock().unwrap().status;
+            if matches!(
+                status,
+                DownloadStatus::Cancelled | DownloadStatus::Completed
+            ) {
+                return Ok(());
+            }
+            // A failed or paused row can still own its finished handle; fall through and
+            // clean it up instead of returning with the row unchanged.
+            if matches!(status, DownloadStatus::Error | DownloadStatus::Paused) {
+                break;
+            }
+            task = record.task.lock().unwrap().take();
         }
 
         // No worker is running: the download was queued, paused or failed. Mark it
@@ -917,6 +963,16 @@ fn now_ms() -> u64 {
 /// The catalog row for a live record. Called after the snapshot lock is released.
 fn saved_from(record: &Record) -> SavedDownload {
     let snapshot = record.snapshot.lock().unwrap();
+    // Session cookies are only needed to resume a row that is still unfinished; a
+    // completed or cancelled row never contacts the site again, so its secret is dropped
+    // from the on-disk history instead of sitting in plaintext indefinitely.
+    let resumable = matches!(
+        snapshot.status,
+        DownloadStatus::Queued
+            | DownloadStatus::Downloading
+            | DownloadStatus::Paused
+            | DownloadStatus::Error
+    );
     SavedDownload {
         id: snapshot.id.clone(),
         url: snapshot.url.clone(),
@@ -925,7 +981,7 @@ fn saved_from(record: &Record) -> SavedDownload {
         connections: record.stats.len() as u32,
         interface_ids: record.interface_ids.clone(),
         extract: record.extract,
-        browser: record.browser.clone(),
+        browser: resumable.then(|| record.browser.clone()).flatten(),
         total_bytes: record.total_bytes,
         downloaded_bytes: snapshot.downloaded_bytes,
         status: snapshot.status,
@@ -1025,8 +1081,10 @@ fn state_path_for(destination: &Path) -> PathBuf {
 
 /// Archives unpack into a folder named after the archive, next to the archive itself.
 /// A double suffix such as `.tar.gz` is removed as a whole, so the folder is `sample`,
-/// not `sample.tar`.
-fn extract_root_for(file: &Path) -> PathBuf {
+/// not `sample.tar`. A fresh download picks a numbered folder when that name is already
+/// taken, so it never overwrites files the user already has; a resumed download keeps
+/// using the folder its earlier attempt created.
+fn extract_root_for(file: &Path, resuming: bool) -> PathBuf {
     let parent = file.parent().unwrap_or_else(|| Path::new("."));
     let name = file
         .file_name()
@@ -1042,7 +1100,20 @@ fn extract_root_for(file: &Path) -> PathBuf {
                 .and_then(|value| value.to_str())
                 .unwrap_or("extracted")
         });
-    parent.join(stem)
+    let base = parent.join(stem);
+    let clashes = |candidate: &Path| {
+        candidate == file || candidate.is_file() || (!resuming && candidate.exists())
+    };
+    if !clashes(&base) {
+        return base;
+    }
+    for number in 1..10_000u32 {
+        let candidate = parent.join(format!("{stem} ({number})"));
+        if !clashes(&candidate) {
+            return candidate;
+        }
+    }
+    parent.join(format!("{stem}-{}", Uuid::new_v4()))
 }
 
 fn auto_interface() -> InterfaceInfo {
@@ -1462,14 +1533,18 @@ async fn progressive_extract(
     }
     let kind_path = record.file_path.clone();
     let kind = tokio::task::spawn_blocking(move || extract::detect(&kind_path)).await;
+    let is_tar = matches!(&kind, Ok(extract::ArchiveKind::Tar));
     match kind {
         Ok(extract::ArchiveKind::Zip) | Ok(extract::ArchiveKind::Tar) => {}
         // A gzip stream cannot be resumed in the middle; the final pass unpacks it.
         _ => return,
     }
 
+    // A TAR header is validated as one 512-byte block; stopping at 30 bytes would read
+    // preallocated zeros after the contiguous prefix and look like a corrupt header.
+    let header_bytes = if is_tar { 512 } else { 30 };
     loop {
-        if !wait_prefix(&record, offset.saturating_add(30), &cancel, &stop).await {
+        if !wait_prefix(&record, offset.saturating_add(header_bytes), &cancel, &stop).await {
             return;
         }
 
@@ -2431,6 +2506,30 @@ mod tests {
         assert_eq!(
             third.file_name().and_then(|name| name.to_str()),
             Some("movie (2).mp4")
+        );
+    }
+
+    #[test]
+    fn extraction_never_merges_into_a_folder_the_user_already_has() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let archive = dir.path().join("bundle.zip");
+        std::fs::write(&archive, b"zip").expect("write");
+        let existing = dir.path().join("bundle");
+        std::fs::create_dir(&existing).expect("dir");
+        std::fs::write(existing.join("notes.txt"), b"keep me").expect("write");
+        // A fresh download picks the next free folder instead of writing into `bundle`.
+        assert_eq!(
+            extract_root_for(&archive, false),
+            dir.path().join("bundle (1)")
+        );
+        // A resumed download keeps the folder its earlier attempt already started.
+        assert_eq!(extract_root_for(&archive, true), existing);
+        // An extensionless archive must never be asked to unpack over itself.
+        let plain = dir.path().join("plain");
+        std::fs::write(&plain, b"tar").expect("write");
+        assert_eq!(
+            extract_root_for(&plain, false),
+            dir.path().join("plain (1)")
         );
     }
 

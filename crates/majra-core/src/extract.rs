@@ -148,7 +148,22 @@ fn safe_target(root: &Path, raw: &str) -> Option<PathBuf> {
         }
         let cleaned = cleaned.trim_end_matches([' ', '.']).to_string();
         if !cleaned.is_empty() {
-            parts.push(cleaned);
+            // Windows reserves CON, NUL, COM1... even with an extension; prefix those so the
+            // extractor never opens a device instead of a file.
+            let stem = cleaned
+                .split('.')
+                .next()
+                .unwrap_or(&cleaned)
+                .to_ascii_uppercase();
+            let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+                || (stem.len() == 4
+                    && (stem.starts_with("COM") || stem.starts_with("LPT"))
+                    && matches!(stem.as_bytes()[3], b'1'..=b'9'));
+            if reserved {
+                parts.push(format!("_{cleaned}"));
+            } else {
+                parts.push(cleaned);
+            }
         }
     }
     if parts.is_empty() {
@@ -469,12 +484,15 @@ fn read_tar_header(file: &mut File, offset: u64) -> io::Result<Option<TarHeader>
         return Ok(None);
     }
     let size = tar_number(&block[124..136]).unwrap_or(0);
+    let data_start = offset.saturating_add(512);
     Ok(Some(TarHeader {
         name: tar_name(&block),
         size,
         kind: block[156],
-        data_start: offset + 512,
-        next: offset + 512 + padded(size),
+        data_start,
+        // A crafted base-256 size near u64::MAX must clamp instead of wrapping `next` back
+        // to zero, which would make the progressive pass re-extract offset 0 forever.
+        next: data_start.saturating_add(padded(size)),
     }))
 }
 
@@ -1008,6 +1026,41 @@ mod tests {
             safe_target(Path::new("out"), "a/b. "),
             Some(PathBuf::from("out").join("a").join("b"))
         );
+        // Device names would open a console or printer instead of a file.
+        assert_eq!(
+            safe_target(Path::new("out"), "CON.txt"),
+            Some(PathBuf::from("out").join("_CON.txt"))
+        );
+        assert_eq!(
+            safe_target(Path::new("out"), "nul"),
+            Some(PathBuf::from("out").join("_nul"))
+        );
+        assert_eq!(
+            safe_target(Path::new("out"), "com1.log"),
+            Some(PathBuf::from("out").join("_com1.log"))
+        );
+    }
+    #[test]
+    fn a_tar_header_with_a_max_size_does_not_wrap_to_zero() {
+        // Base-256 encoding of u64::MAX, which fits TAR's 12-byte numeric field.
+        let mut block = tar_entry("huge.bin", b"", b'0');
+        block[124] = 0x80;
+        block[125..128].fill(0);
+        block[128..136].fill(0xFF);
+        block[148..156].fill(b' ');
+        let sum: u64 = block[..512].iter().map(|byte| *byte as u64).sum();
+        block[148..156].copy_from_slice(format!("{:06o}\0 ", sum).as_bytes());
+        let root = scratch("tar-wrap");
+        let path = root.join("huge.tar");
+        let mut bytes = block[..512].to_vec();
+        bytes.extend_from_slice(&[0u8; 1024]);
+        fs::write(&path, bytes).unwrap();
+        let mut file = File::open(&path).unwrap();
+        let header = read_tar_header(&mut file, 0).unwrap().expect("header");
+        assert_eq!(header.size, u64::MAX);
+        assert!(header.next > 512, "next wrapped to {}", header.next);
+        assert_eq!(header.next, u64::MAX);
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

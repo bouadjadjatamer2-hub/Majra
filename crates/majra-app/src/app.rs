@@ -7,7 +7,7 @@ use majra_core::{
     DownloadEvent, DownloadManager, DownloadRequest, DownloadSnapshot, InterfaceInfo, ProbeResult,
 };
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
@@ -74,6 +74,8 @@ pub struct AppService {
     /// True once `shutdown /s /t` has been issued for the current batch. Starting or
     /// resuming a download clears it, so the next batch can arm it again.
     pub shutdown_armed: Arc<AtomicBool>,
+    /// Rows the daily schedule paused at its stop edge; only these resume at the next start.
+    pub schedule_paused: Arc<Mutex<HashSet<String>>>,
     pub version: String,
     events: broadcast::Sender<AppEvent>,
 }
@@ -108,9 +110,23 @@ impl AppService {
             settings,
             bridge_port: Arc::new(AtomicU16::new(0)),
             shutdown_armed: Arc::new(AtomicBool::new(false)),
+            schedule_paused: Arc::new(Mutex::new(HashSet::new())),
             version,
             events,
         })
+    }
+
+    /// Clear "shut down when finished" for a new batch and undo a pending Windows timer.
+    fn disarm_shutdown(&self) {
+        if self.shutdown_armed.swap(false, Ordering::SeqCst) {
+            if let Err(error) = power::cancel_shutdown() {
+                eprintln!("majra: could not cancel pending shutdown: {error}");
+            }
+        }
+    }
+
+    fn forget_scheduled(&self, id: &str) {
+        self.schedule_paused.lock().unwrap().remove(id);
     }
 
     pub fn subscribe(&self) -> broadcast::Receiver<AppEvent> {
@@ -144,7 +160,15 @@ impl AppService {
         let manager = self.manager.clone();
         let settings = self.settings.clone();
         let events = self.events.clone();
-        tokio::spawn(schedule::run(manager, settings, events));
+        let shutdown_armed = self.shutdown_armed.clone();
+        let schedule_paused = self.schedule_paused.clone();
+        tokio::spawn(schedule::run(
+            manager,
+            settings,
+            events,
+            shutdown_armed,
+            schedule_paused,
+        ));
     }
 
     /// One aggregated stream: the core emits at 4 Hz, so the window never sees a per-chunk
@@ -241,6 +265,15 @@ impl AppService {
         settings::data_dir().display().to_string()
     }
 
+    /// The user's real Downloads folder, used as the add dialog's placeholder instead of a
+    /// hard-coded account name.
+    pub fn downloads_folder() -> String {
+        dirs::download_dir()
+            .or_else(|| dirs::home_dir().map(|home| home.join("Downloads")))
+            .map(|path| path.display().to_string())
+            .unwrap_or_else(|| "Downloads".into())
+    }
+
     pub fn bridge_status(&self) -> BridgeStatus {
         let port = self.bridge_port.load(Ordering::Relaxed);
         BridgeStatus {
@@ -291,7 +324,7 @@ impl AppService {
         mut request: DownloadRequest,
         offer_id: Option<String>,
     ) -> Result<String, String> {
-        self.shutdown_armed.store(false, Ordering::Relaxed);
+        self.disarm_shutdown();
         if let Some(id) = offer_id {
             if let Some(offer) = self
                 .offers
@@ -326,20 +359,30 @@ impl AppService {
     }
 
     pub async fn pause(&self, id: &str) -> Result<(), String> {
+        self.forget_scheduled(id);
         self.manager.pause(id).await.map_err(message)
     }
 
     pub async fn resume(&self, id: &str) -> Result<(), String> {
-        self.shutdown_armed.store(false, Ordering::Relaxed);
+        self.disarm_shutdown();
+        self.forget_scheduled(id);
         self.manager.resume(id).await.map_err(message)
     }
 
     pub async fn cancel(&self, id: &str) -> Result<(), String> {
+        self.forget_scheduled(id);
         self.manager.cancel(id).await.map_err(message)
     }
 
     pub fn forget(&self, id: &str) -> bool {
+        self.forget_scheduled(id);
         self.manager.forget(id)
+    }
+
+    /// Stop every transfer before the process exits, leaving a clean resumable catalog.
+    pub async fn pause_all(&self) {
+        self.schedule_paused.lock().unwrap().clear();
+        self.manager.pause_all().await;
     }
 
     pub fn list_downloads(&self) -> Vec<DownloadSnapshot> {
@@ -361,6 +404,7 @@ impl AppService {
     }
 
     pub fn cancel_shutdown(&self) -> Result<(), String> {
+        self.shutdown_armed.store(false, Ordering::SeqCst);
         power::cancel_shutdown()
     }
 

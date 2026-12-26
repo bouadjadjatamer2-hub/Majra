@@ -96,9 +96,12 @@ pub fn SettingsDialog() -> Element {
 
     let mut tab = use_signal(|| "general");
     let mut draft = use_signal(|| ui.current_settings());
-    let mut theme = use_signal(|| *ui.theme.peek());
-    let mut lang = use_signal(|| *ui.lang.peek());
-    let mut low_ram = use_signal(|| *ui.low_ram.peek());
+    let initial_theme = *ui.theme.peek();
+    let initial_lang = *ui.lang.peek();
+    let initial_low_ram = *ui.low_ram.peek();
+    let mut theme = use_signal(|| initial_theme);
+    let mut lang = use_signal(|| initial_lang);
+    let mut low_ram = use_signal(|| initial_low_ram);
     let mut saving = use_signal(|| false);
     let mut clearing = use_signal(|| false);
     let mut bridge_error = use_signal(|| Option::<String>::None);
@@ -174,9 +177,17 @@ pub fn SettingsDialog() -> Element {
     let save = move || {
         let ok = ui.save_settings(draft.peek().clone());
         if ok {
-            ui.set_theme(*theme.peek());
-            ui.set_lang(*lang.peek());
-            ui.set_low_ram(*low_ram.peek());
+            // Only apply appearance values the dialog actually changed, so a toggle made
+            // elsewhere while the dialog was open is not overwritten by a stale draft.
+            if *theme.peek() != initial_theme {
+                ui.set_theme(*theme.peek());
+            }
+            if *lang.peek() != initial_lang {
+                ui.set_lang(*lang.peek());
+            }
+            if *low_ram.peek() != initial_low_ram {
+                ui.set_low_ram(*low_ram.peek());
+            }
             ui.toast("info", ui.t("settingsSaved"), None, 5200);
             ui.set_show_settings(false);
         }
@@ -184,6 +195,9 @@ pub fn SettingsDialog() -> Element {
     let save_direct = save;
     use_effect(move || {
         if (save_ticket.0)() > 0 {
+            // Consume the Ctrl+S ticket so reopening the dialog does not save and close.
+            let mut ticket = save_ticket.0;
+            ticket.set(0);
             save();
         }
     });
@@ -385,12 +399,12 @@ pub fn SettingsDialog() -> Element {
                         input {
                             r#type: "range",
                             min: "0",
-                            max: "32",
+                            max: "64",
                             step: "1",
                             value: "{d.max_active}",
                             oninput: move |event| {
                                 if let Ok(parsed) = event.value().parse::<u32>() {
-                                    draft.write().max_active = parsed.min(32);
+                                    draft.write().max_active = parsed.min(64);
                                 }
                             },
                         }
@@ -809,6 +823,12 @@ pub fn SettingsDialog() -> Element {
                         r#type: "button",
                         disabled: clearing_val || finished_count == 0,
                         onclick: move |_| {
+                            if !ui.confirm(
+                                "Clear completed, failed and cancelled rows? Files on disk stay untouched.",
+                                "تمسح الصفوف المنتهية والفاشلة والملغاة؟ الملفات على القرص تبقى كما هي.",
+                            ) {
+                                return;
+                            }
                             clearing.set(true);
                             let count = ui.clear_history();
                             let key = if count > 0 { "historyCleared" } else { "historyEmpty" };

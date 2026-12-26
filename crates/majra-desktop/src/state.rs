@@ -4,7 +4,7 @@
 //! handlers can capture it freely. Nothing here uses the network except the updater calls,
 //! which already live in `majra-app`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
@@ -90,6 +90,9 @@ pub struct Ui {
     pub toasts: Signal<Vec<Toast>>,
     pub theme: Signal<&'static str>,
     pub lang: Signal<Lang>,
+    /// Rows removed from the list this session, so a late cancel event cannot bring one
+    /// back as a ghost.
+    dismissed_ids: Signal<HashSet<String>>,
     last_clipboard: Signal<String>,
     loaded: Signal<bool>,
     toast_seq: Signal<u64>,
@@ -186,6 +189,7 @@ impl Ui {
             toasts: Signal::new(Vec::new()),
             theme: Signal::new(theme),
             lang: Signal::new(lang),
+            dismissed_ids: Signal::new(HashSet::new()),
             last_clipboard: Signal::new(String::new()),
             loaded: Signal::new(false),
             toast_seq: Signal::new(0),
@@ -528,7 +532,10 @@ impl Ui {
                 self.set_update_state("installing");
                 self.set_update_progress(100);
                 match updater::install_verified(&path) {
-                    Ok(()) => std::process::exit(0),
+                    Ok(()) => {
+                        self.service().pause_all().await;
+                        std::process::exit(0);
+                    }
                     Err(error) => {
                         self.set_update_state("error");
                         self.set_update_error(&error);
@@ -620,6 +627,16 @@ impl Ui {
     // ----- downloads -----
 
     pub fn apply_event(&self, event: DownloadEvent) {
+        let event_id = match &event {
+            DownloadEvent::Progress { snapshot }
+            | DownloadEvent::Done { snapshot }
+            | DownloadEvent::Paused { snapshot }
+            | DownloadEvent::Cancelled { snapshot }
+            | DownloadEvent::Error { snapshot } => snapshot.id.clone(),
+        };
+        if self.dismissed_ids.peek().contains(&event_id) {
+            return;
+        }
         let (kind_error, kind_done, snapshot) = match event {
             DownloadEvent::Progress { snapshot } => (false, false, snapshot),
             DownloadEvent::Done { snapshot } => (false, true, snapshot),
@@ -750,7 +767,7 @@ impl Ui {
         }
     }
 
-    fn confirm(&self, english: &str, arabic: &str) -> bool {
+    pub fn confirm(&self, english: &str, arabic: &str) -> bool {
         let text = if *self.lang.peek() == Lang::Ar {
             arabic
         } else {
@@ -801,33 +818,116 @@ impl Ui {
         }
     }
 
+    fn confirm_quit(&self) -> bool {
+        let active = self
+            .downloads
+            .read()
+            .iter()
+            .filter(|download| {
+                matches!(
+                    download.status,
+                    DownloadStatus::Downloading | DownloadStatus::Queued
+                )
+            })
+            .count();
+        if active == 0 {
+            return true;
+        }
+        let english = format!(
+            "Quit Majra? {active} active download(s) will be paused and can resume next time."
+        );
+        let arabic = format!(
+            "تغلق مجرى؟ {active} تحميل(ات) نشطة ستتوقف مؤقتاً ويمكن استئنافها في المرة القادمة."
+        );
+        self.confirm(&english, &arabic)
+    }
+
+    async fn finish_quit(&self) {
+        self.service().pause_all().await;
+        std::process::exit(0);
+    }
+
+    /// Quit from the tray or the window's close button. Active transfers are confirmed and
+    /// paused first so the next launch can resume them.
+    pub async fn quit(&self) {
+        if !self.confirm_quit() {
+            return;
+        }
+        self.finish_quit().await;
+    }
+
+    /// OS close request (Alt+F4 / taskbar). Dioxus would exit before the async pause
+    /// finishes, so when closing to tray is off we divert this one request to hiding and
+    /// run the same confirm → pause → exit flow as the titlebar button.
+    pub fn handle_os_close(&self) {
+        if self.settings.peek().close_to_tray {
+            return;
+        }
+        dioxus::desktop::window()
+            .set_close_behavior(dioxus::desktop::WindowCloseBehaviour::WindowHides);
+        let ui = *self;
+        spawn(async move {
+            if !ui.confirm_quit() {
+                dioxus::desktop::window()
+                    .set_close_behavior(dioxus::desktop::WindowCloseBehaviour::WindowCloses);
+                show_main_window();
+                return;
+            }
+            ui.finish_quit().await;
+        });
+    }
+
+    /// The titlebar close button: hide to tray or run the quit flow with its pause prompt.
+    pub fn request_close(&self) {
+        if self.settings.peek().close_to_tray {
+            dioxus::desktop::window().set_visible(false);
+        } else {
+            let ui = *self;
+            spawn(async move {
+                ui.quit().await;
+            });
+        }
+    }
+
     pub async fn remove(&self, id: &str, force: bool) {
         let Some(download) = self.find_download(id) else {
             return;
         };
+        let active = matches!(
+            download.status,
+            DownloadStatus::Downloading | DownloadStatus::Paused | DownloadStatus::Queued
+        );
         if !force
             && self.settings.peek().confirm_remove
             && !self.confirm(
-                "Remove this download from the list?",
-                "تحذف هذا التحميل من القائمة؟",
+                if active {
+                    "Cancel this download, delete its partial file and remove it from the list?"
+                } else {
+                    "Remove this download from the list?"
+                },
+                if active {
+                    "تلغي هذا التحميل وتحذف الملف الجزئي وتحذفه من القائمة؟"
+                } else {
+                    "تحذف هذا التحميل من القائمة؟"
+                },
             )
         {
             return;
         }
+        {
+            let mut signal = self.dismissed_ids;
+            signal.write().insert(id.to_string());
+        }
         let service = self.service();
-        let mut forget = true;
-        if matches!(
-            download.status,
-            DownloadStatus::Downloading | DownloadStatus::Paused | DownloadStatus::Queued
-        ) {
+        if active {
             if let Err(error) = service.cancel(id).await {
+                let mut signal = self.dismissed_ids;
+                signal.write().remove(id);
                 self.toast("error", &error, None, 5200);
-                forget = false;
+                return;
             }
         }
-        if forget {
-            service.forget(id);
-        }
+        service.forget(id);
         {
             let mut signal = self.downloads;
             signal.write().retain(|item| item.id != id);
@@ -857,6 +957,13 @@ impl Ui {
             .collect();
         if ids.is_empty() {
             return 0;
+        }
+        {
+            let mut signal = self.dismissed_ids;
+            let mut dismissed = signal.write();
+            for id in &ids {
+                dismissed.insert(id.clone());
+            }
         }
         let service = self.service();
         for id in &ids {

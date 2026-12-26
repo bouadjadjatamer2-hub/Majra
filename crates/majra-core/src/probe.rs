@@ -212,14 +212,14 @@ pub async fn probe_url_with(url: &str, browser: Option<&BrowserContext>) -> Resu
     let content_range = header(&response, "content-range");
 
     let (supports_ranges, total_bytes) = if status == reqwest::StatusCode::PARTIAL_CONTENT {
-        let total = content_range
-            .as_deref()
-            .and_then(content_range_total)
-            .or_else(|| response.content_length());
-        (true, total)
+        // The body length of a 206 is the probe range, never the file size. A missing or
+        // open-ended `Content-Range` total means ranges cannot be planned safely; fall back
+        // to one full GET instead of mistaking the 16 KiB probe for the whole file.
+        let total = content_range.as_deref().and_then(content_range_total);
+        (total.is_some(), total)
     } else if status == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
         let total = content_range.as_deref().and_then(content_range_total);
-        (true, total)
+        (total.is_some(), total)
     } else if status.is_success() {
         (false, response.content_length())
     } else {

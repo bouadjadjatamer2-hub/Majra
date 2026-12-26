@@ -4,16 +4,18 @@
 //! The window can cross midnight (`22:00` → `06:00`). Times are local and compared as
 //! minutes since midnight, so the check costs nothing and needs no date arithmetic.
 
-use std::sync::Arc;
+use std::collections::HashSet;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use chrono::{Local, Timelike};
-use majra_core::DownloadManager;
+use majra_core::{DownloadManager, DownloadStatus};
 use serde::Serialize;
 use tokio::sync::broadcast;
 
 use crate::power;
-use crate::settings::SettingsStore;
+use crate::settings::{Settings, SettingsStore};
 use crate::AppEvent;
 
 #[derive(Debug, Clone, Serialize)]
@@ -55,16 +57,44 @@ fn now_minutes() -> u32 {
     now.hour() * 60 + now.minute()
 }
 
+/// Whether `now` is inside the enabled window, or `None` when no valid window is configured.
+fn window_state(saved: &Settings, now: u32) -> Option<bool> {
+    if !saved.schedule_enabled {
+        return None;
+    }
+    match (
+        parse_minutes(&saved.schedule_start),
+        parse_minutes(&saved.schedule_stop),
+    ) {
+        (Some(start), Some(stop)) => Some(in_window(now, start, stop)),
+        _ => None,
+    }
+}
+
 /// Run forever. A transition is acted on once; the 20-second tick is only a clock, so a
 /// suspended laptop still notices a window that it slept through.
 pub async fn run(
     manager: Arc<DownloadManager>,
     settings: Arc<SettingsStore>,
     events: broadcast::Sender<AppEvent>,
+    shutdown_armed: Arc<AtomicBool>,
+    schedule_paused: Arc<Mutex<HashSet<String>>>,
 ) {
-    let mut was_inside = false;
+    // Starting the app inside the window is not a transition: only rows paused by an
+    // earlier stop transition of this run are resumed, so a fresh launch never kicks off
+    // downloads the user paused or that failed.
+    let mut was_inside = window_state(&settings.get(), now_minutes()).unwrap_or(false);
     loop {
-        was_inside = tick(&manager, &settings, &events, was_inside, now_minutes()).await;
+        was_inside = tick(
+            &manager,
+            &settings,
+            &events,
+            &shutdown_armed,
+            &schedule_paused,
+            was_inside,
+            now_minutes(),
+        )
+        .await;
         tokio::time::sleep(Duration::from_secs(20)).await;
     }
 }
@@ -75,32 +105,58 @@ pub async fn tick(
     manager: &DownloadManager,
     settings: &SettingsStore,
     events: &broadcast::Sender<AppEvent>,
+    shutdown_armed: &AtomicBool,
+    schedule_paused: &Mutex<HashSet<String>>,
     was_inside: bool,
     now: u32,
 ) -> bool {
     let saved = settings.get();
-    let window = if saved.schedule_enabled {
-        match (
-            parse_minutes(&saved.schedule_start),
-            parse_minutes(&saved.schedule_stop),
-        ) {
-            (Some(start), Some(stop)) => Some(in_window(now, start, stop)),
-            _ => None,
-        }
-    } else {
-        None
-    };
-
+    let window = window_state(&saved, now);
     match window {
         Some(true) if !was_inside => {
-            manager.resume_paused().await;
+            if shutdown_armed.swap(false, Ordering::SeqCst) {
+                if let Err(error) = power::cancel_shutdown() {
+                    eprintln!("majra: could not cancel pending shutdown: {error}");
+                }
+            }
+            let ids: Vec<String> = schedule_paused.lock().unwrap().drain().collect();
+            for id in ids {
+                let still_paused = manager
+                    .snapshot(&id)
+                    .is_some_and(|snapshot| snapshot.status == DownloadStatus::Paused);
+                if still_paused {
+                    let _ = manager.resume(&id).await;
+                }
+            }
             let _ = events.send(AppEvent::Schedule(ScheduleEvent {
                 state: "start".into(),
                 action: "resume".into(),
             }));
         }
         Some(false) if was_inside => {
+            let active: Vec<String> = manager
+                .list()
+                .into_iter()
+                .filter(|snapshot| {
+                    matches!(
+                        snapshot.status,
+                        DownloadStatus::Downloading | DownloadStatus::Queued
+                    )
+                })
+                .map(|snapshot| snapshot.id)
+                .collect();
             manager.pause_all().await;
+            {
+                let mut paused = schedule_paused.lock().unwrap();
+                for id in active {
+                    let still_paused = manager
+                        .snapshot(&id)
+                        .is_some_and(|snapshot| snapshot.status == DownloadStatus::Paused);
+                    if still_paused {
+                        paused.insert(id);
+                    }
+                }
+            }
             let action = saved.schedule_stop_action.clone();
             let _ = events.send(AppEvent::Schedule(ScheduleEvent {
                 state: "stop".into(),
@@ -108,9 +164,15 @@ pub async fn tick(
             }));
             match action.as_str() {
                 "exit" => std::process::exit(0),
-                "shutdown" => {
-                    if let Err(error) = power::shutdown(60) {
-                        eprintln!("majra: scheduled shutdown failed: {error}");
+                "shutdown" if !shutdown_armed.swap(true, Ordering::SeqCst) => {
+                    match power::shutdown(60) {
+                        Ok(()) => {
+                            let _ = events.send(AppEvent::Shutdown(60));
+                        }
+                        Err(error) => {
+                            shutdown_armed.store(false, Ordering::SeqCst);
+                            eprintln!("majra: scheduled shutdown failed: {error}");
+                        }
                     }
                 }
                 _ => {}
@@ -174,8 +236,10 @@ mod tests {
             .expect("save");
         let manager = DownloadManager::with_catalog_path(dir.path().join("downloads.json"));
         let (tx, mut rx) = broadcast::channel(8);
+        let armed = AtomicBool::new(false);
+        let paused: Mutex<HashSet<String>> = Mutex::new(HashSet::new());
 
-        let inside = tick(&manager, &settings, &tx, false, 9 * 60).await;
+        let inside = tick(&manager, &settings, &tx, &armed, &paused, false, 9 * 60).await;
         assert!(inside);
         match rx.try_recv().expect("schedule event") {
             AppEvent::Schedule(event) => {
@@ -185,10 +249,19 @@ mod tests {
             other => panic!("unexpected event: {other:?}"),
         }
         // Still inside: nothing new is announced.
-        tick(&manager, &settings, &tx, inside, 9 * 60 + 5).await;
+        tick(
+            &manager,
+            &settings,
+            &tx,
+            &armed,
+            &paused,
+            inside,
+            9 * 60 + 5,
+        )
+        .await;
         assert!(rx.try_recv().is_err());
 
-        let inside = tick(&manager, &settings, &tx, true, 10 * 60).await;
+        let inside = tick(&manager, &settings, &tx, &armed, &paused, true, 10 * 60).await;
         assert!(!inside);
         match rx.try_recv().expect("stop event") {
             AppEvent::Schedule(event) => {
@@ -201,5 +274,40 @@ mod tests {
             .list()
             .iter()
             .all(|row| row.status != DownloadStatus::Downloading));
+    }
+
+    #[test]
+    fn a_launch_inside_the_window_is_not_a_transition() {
+        let settings = Settings {
+            schedule_enabled: true,
+            schedule_start: "09:00".into(),
+            schedule_stop: "10:00".into(),
+            ..Settings::default()
+        };
+        assert_eq!(window_state(&settings, 9 * 60 + 30), Some(true));
+        assert_eq!(window_state(&settings, 11 * 60), Some(false));
+        assert_eq!(window_state(&Settings::default(), 9 * 60), None);
+    }
+
+    #[tokio::test]
+    async fn opening_the_window_consumes_only_scheduled_rows() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let settings = SettingsStore::open(dir.path().join("settings.json"));
+        settings
+            .save(Settings {
+                schedule_enabled: true,
+                schedule_start: "09:00".into(),
+                schedule_stop: "10:00".into(),
+                ..Settings::default()
+            })
+            .expect("save");
+        let manager = DownloadManager::with_catalog_path(dir.path().join("downloads.json"));
+        let (tx, mut rx) = broadcast::channel(8);
+        let armed = AtomicBool::new(false);
+        let paused = Mutex::new(HashSet::from(["a-row-the-user-paused".to_string()]));
+        let inside = tick(&manager, &settings, &tx, &armed, &paused, false, 9 * 60).await;
+        assert!(inside);
+        assert!(paused.lock().unwrap().is_empty());
+        assert!(matches!(rx.try_recv(), Ok(AppEvent::Schedule(_))));
     }
 }
